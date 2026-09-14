@@ -190,10 +190,13 @@ Level TheGreatTower = [] {
     const Stephen& stephen = level->GetStephen();
     if (!stephen.HasFork()) return false; // We cannot drop the fork in this level.
 
-    u8 groundedSausages = 0;
+    u8 groundedVertical = 0;
+    u8 groundedHorizontal = 0;
     u8 nearestUncookedSausage = 0xFF;
     u8 partiallyCooked = 0;
     u8 fullyCooked = 0;
+    u32 grillDist = 0;
+    u32 ladderDist = 0;
 
     constexpr u32 DROP_SAUSAGES = 25;
     constexpr u32 SLOT_SAUSAGES = 40;
@@ -206,7 +209,7 @@ Level TheGreatTower = [] {
           && sausage.IsAt(stephen.forkX, stephen.forkY, stephen.forkZ + 1)) return false; // We cannot unseat an aligned head-hat in this level.
 
         if (sausage.z == 0) {
-          groundedSausages++;
+          if (sausage.IsHorizontal()) { groundedHorizontal++; } else { groundedVertical++; }
           int distance = std::abs(sausage.x1 - stephen.x) + std::abs(sausage.y1 - stephen.y);
           if (distance < nearestUncookedSausage) nearestUncookedSausage = (u8)distance;
         }
@@ -214,14 +217,15 @@ Level TheGreatTower = [] {
       } else if (depth < SLOT_SAUSAGES) {
         if (sausage.z >= 2) return false; // We expect all towers to be fully unstacked by this point.
         if (sausage.z == 0) {
-          groundedSausages++;
+          if (sausage.IsHorizontal()) { groundedHorizontal++; } else { groundedVertical++; }
 
-          // Once the sausages are dropped, they must stay within the lanes of the grills.
+          // Once the sausages are dropped, they must stay within the lanes of the grills. (disabled for now, I think grillDist covers this)
           if (sausage.x1 == sausage.x2) {
             if (sausage.x1 < 8 || sausage.x2 > 13) return false;
           } else {
             if (sausage.y1 < 8 || sausage.y2 > 13) return false;
           }
+          //*/
 
           if (sausage.CookedFaces() == 2) {
             partiallyCooked++;
@@ -231,7 +235,40 @@ Level TheGreatTower = [] {
           }
         }
 
+        // Once the sausages are dropped, they should be supported parallel -- there is no way to rotate them safely, unless they're on stephen's head.
+        if (sausage.z == 1 && !sausage.IsAt(stephen.x, stephen.y, stephen.z + 1)) {
+          bool hasParallelSupport = false;
+          bool hasPerpendicularSupport = false;
+          for (const Sausage& otherSausage : level->GetSausages()) {
+            if (otherSausage.z != 0) continue;
+            if (otherSausage.IsAt(sausage.x1, sausage.y1, 0) || otherSausage.IsAt(sausage.x2, sausage.y2, 0)) {
+              bool parallel = sausage.IsHorizontal() == otherSausage.IsHorizontal();
+              hasParallelSupport |= parallel;
+              hasPerpendicularSupport |= !parallel;
+            }
+          }
+          if (hasPerpendicularSupport && !hasParallelSupport) return false;
+        }
+
       } else if (depth < COOK_SAUSAGES) {
+        if (sausage.z >= 2) return false; // We expect all towers to be fully unstacked by this point.
+        if (sausage.z == 0) {
+          if (sausage.IsHorizontal()) groundedHorizontal++; else groundedVertical++;
+
+          // Once the sausages are dropped, they must stay within the lanes of the grills.
+          if (sausage.x1 == sausage.x2) {
+            if (sausage.x1 < 8 || sausage.x2 > 13) return false;
+          } else {
+            if (sausage.y1 < 8 || sausage.y2 > 13) return false;
+          }
+
+          if (sausage.IsHorizontal()) {
+            grillDist += std::abs(sausage.x1 - 2) + std::min(std::abs(sausage.y1 - 8), std::abs(sausage.y1 - 11));
+          } else {
+            grillDist += std::abs(sausage.y1 - 2) + std::min(std::abs(sausage.x1 - 8), std::abs(sausage.x1 - 11));
+          }
+        }
+
         if (sausage.CookedFaces() == 2) partiallyCooked++;
         if (sausage.CookedFaces() == 4) fullyCooked++;
       } else {
@@ -239,31 +276,22 @@ Level TheGreatTower = [] {
       }
     }
 
-    if (groundedSausages > 4) return false; // There is no way to re-stack sausages in this level, so if we drop 5 sausages the level is impossible.
+    // There is no way to re-stack or re-orient dropped sausages, and the grills need exactly 2 of each orientation.
+    if (groundedHorizontal > 2 || groundedVertical > 2) return false;
+
     if (depth < SLOT_SAUSAGES && partiallyCooked < 4 && nearestUncookedSausage > 7) return false; // Stephen must stay near the sausages during the drop and slot phases.
 
-    if (depth < COOK_SAUSAGES && stephen.z == 1 && partiallyCooked + fullyCooked < 4) return false; // Stephen may not climb up the ladder until all 4 sausages are at least half-cooked.
-    if (depth >= COOK_SAUSAGES && stephen.z == 0 && fullyCooked != 8) return false; // Stephen may not climb down the ladder until all 8 sausages are don.
-
-    // Post-drop: two stacked sausages must be PARALLEL -- aligned, or offset one cell either way (the 3 valid cases). A
-    // perpendicular supporter only ever crosses the upper sausage at a single cell, so it's a dead-end cantilever.
-    // Sausages are normalized, so IsHorizontal() (x1<x2 vs x1==x2) is the orientation: prune any elevated sausage that
-    // sits directly on a perpendicular one. Curbs the state explosion. NOTE: this also rejects perpendicular bridges
-    // (fine post-drop) and is not strictly accuracy-safe -- back it out if a solve turns up empty because of it.
-    if (depth >= DROP_SAUSAGES) {
-      const auto& sausages = level->GetSausages();
-      for (int gi = 0; gi < sausages.Size(); gi++) {
-        const Sausage& g = sausages[gi];
-        if (g.z < 1) continue;
-        for (int hi = 0; hi < sausages.Size(); hi++) {
-          const Sausage& h = sausages[hi];
-          if (h.IsHorizontal() == g.IsHorizontal()) continue; // parallel (or g itself) -> a valid stack
-          if (h.IsAt(g.x1, g.y1, (s8)(g.z - 1)) || h.IsAt(g.x2, g.y2, (s8)(g.z - 1))) return false;
-        }
-      }
+    // The slot budget must also cover Stephen's travel back to the west ladder (at 5, 12).
+    if (stephen.z == 0) {
+      ladderDist = std::abs(stephen.x - 5) + std::abs(stephen.y - 12);
+    } else {
+      ladderDist = 0;
     }
+    if (depth < 88 && depth + grillDist + ladderDist > 88) return false; // During the slot phase, sausages need to steadily move into place.
 
-    // IW(2) novelty check.
+    if (depth >= COOK_SAUSAGES && stephen.z == 0 && fullyCooked != 8) return false; // Stephen may not climb down the ladder until all 8 sausages are done.
+
+    /* IW(2) novelty check. Not stable but helped to find some heuristics.
     if (depth >= DROP_SAUSAGES && depth < SLOT_SAUSAGES && stephen.z == 0) {
       struct Atom {
         u32 index : 4, x : 5, y : 5, z : 3, flags : 6, pad : 9;
