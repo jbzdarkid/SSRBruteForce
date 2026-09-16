@@ -198,6 +198,10 @@ Level TheGreatTower = [] {
     u32 grillDist = 0;
     u32 ladderDist = 0;
 
+    // Track the first grounded sausage we find of each orientation, since only one sausage can fit in each grill slot.
+    s8 firstHorizontalY = -1;
+    s8 firstVerticalX = -1;
+
     constexpr u32 DROP_SAUSAGES = 25;
     constexpr u32 SLOT_SAUSAGES = 40;
     constexpr u32 COOK_SAUSAGES = 140;
@@ -225,7 +229,25 @@ Level TheGreatTower = [] {
           } else {
             if (sausage.y1 < 8 || sausage.y2 > 13) return false;
           }
-          //*/
+
+          if (sausage.IsHorizontal()) {
+            grillDist += std::abs(sausage.x1 - 2); // travel to the west grills (x=2)
+            if (firstHorizontalY == -1) {
+              firstHorizontalY = sausage.y1; // defer the lane cost until we know whether a second sausage shares the lanes
+            } else {
+              // Best case, the lower of the pair takes y=8 and the higher takes y=11.
+              grillDist += std::abs(std::min(firstHorizontalY, sausage.y1) - 8);
+              grillDist += std::abs(std::max(firstHorizontalY, sausage.y1) - 11);
+            }
+          } else {
+            grillDist += std::abs(sausage.y1 - 2); // travel to the north grills (y=2)
+            if (firstVerticalX == -1) {
+              firstVerticalX = sausage.x1;
+            } else {
+              grillDist += std::abs(std::min(firstVerticalX, sausage.x1) - 8);
+              grillDist += std::abs(std::max(firstVerticalX, sausage.x1) - 11);
+            }
+          }
 
           if (sausage.CookedFaces() == 2) {
             partiallyCooked++;
@@ -263,14 +285,31 @@ Level TheGreatTower = [] {
           }
 
           if (sausage.IsHorizontal()) {
-            grillDist += std::abs(sausage.x1 - 2) + std::min(std::abs(sausage.y1 - 8), std::abs(sausage.y1 - 11));
+            grillDist += std::abs(sausage.x1 - 2); // travel to the west grills (x=2)
+            if (firstHorizontalY == -1) {
+              firstHorizontalY = sausage.y1; // defer the lane cost until we know whether a second sausage shares the lanes
+            } else {
+              // Best case, the lower of the pair takes y=8 and the higher takes y=11.
+              grillDist += std::abs(std::min(firstHorizontalY, sausage.y1) - 8);
+              grillDist += std::abs(std::max(firstHorizontalY, sausage.y1) - 11);
+            }
           } else {
-            grillDist += std::abs(sausage.y1 - 2) + std::min(std::abs(sausage.x1 - 8), std::abs(sausage.x1 - 11));
+            grillDist += std::abs(sausage.y1 - 2); // travel to the north grills (y=2)
+            if (firstVerticalX == -1) {
+              firstVerticalX = sausage.x1;
+            } else {
+              grillDist += std::abs(std::min(firstVerticalX, sausage.x1) - 8);
+              grillDist += std::abs(std::max(firstVerticalX, sausage.x1) - 11);
+            }
           }
         }
 
         if (sausage.CookedFaces() == 2) partiallyCooked++;
-        if (sausage.CookedFaces() == 4) fullyCooked++;
+        else if (sausage.CookedFaces() == 4) fullyCooked++;
+        else {
+          int distance = std::abs(sausage.x1 - stephen.x) + std::abs(sausage.y1 - stephen.y);
+          if (distance < nearestUncookedSausage) nearestUncookedSausage = (u8)distance;
+        }
       } else {
         if (sausage.CookedFaces() == 4) fullyCooked++;
       }
