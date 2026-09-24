@@ -180,6 +180,7 @@
   <ItemGroup>
     <ClCompile Include="FrontierBuilder.cpp" />
     <ClCompile Include="Level2.cpp" />
+    <ClCompile Include="Level3.cpp" />
     <ClCompile Include="LevelData.cpp" />
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="Solver2.cpp" />
@@ -188,6 +189,7 @@
     <ClInclude Include="FrontierBuilder.h" />
     <ClInclude Include="LayerCache.h" />
     <ClInclude Include="Level2.h" />
+    <ClInclude Include="Level3.h" />
     <ClInclude Include="LevelData.h" />
     <ClInclude Include="Levels.h" />
     <ClInclude Include="Solver2.h" />
