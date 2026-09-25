@@ -251,6 +251,11 @@ s8 LevelData::GetSausage(s8 x, s8 y, s8 z) const {
   return -1;
 }
 
+s8 LevelData::GetSpearedSausage() const {
+    if (!_stephen.HasFork()) return -1;
+    return GetSausage(_stephen.forkX, _stephen.forkY, _stephen.forkZ);
+}
+
 bool LevelData::IsWithinGrid(s8 x, s8 y, s8 z) const {
   // return x >= 0 && x <= _width - 1 && y >= 0 && y <= _height - 1 && z >= 0;
   // This is an optimized version of the above; it uses signed->unsigned cast to avoid two branches

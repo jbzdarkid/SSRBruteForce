@@ -23,14 +23,16 @@ private:
             if (dir_ == Jump)   dz = +1;
         }
         inline void AddSausage(s8 sausageNo, bool roll) {
-            if (sausageNo == -1) return;
+            assert(sausageNo != -1);
             sausagesToMove |= (1ull << sausageNo);
             if (roll) sausagesToRoll |= (1ull << sausageNo);
         }
         inline bool MoveSausage(s8 sausageNo) const {
+            assert(sausageNo != -1);
             return (sausagesToMove & (1ull << sausageNo)) != 0;
         }
         inline bool RollSausage(s8 sausageNo) const {
+            assert(sausageNo != -1);
             return (sausagesToRoll & (1ull << sausageNo)) != 0;
         }
         inline void AddFork() { moveFork = true; }
@@ -51,7 +53,7 @@ private:
         s8 dz = 0;
         u64 sausagesToMove = 0;
         u64 sausagesToRoll = 0;
-        // TODO: Maybe bitflags if I get a lot of these
+        // TODO: Maybe bitflags if I get a lot of these booleans
         bool moveFork = false;
         bool moveStephen = false;
     };
@@ -60,17 +62,16 @@ private:
     bool HandleLadderMotion(Direction dir, bool& handled);
     bool HandleRotation(Direction dir, bool& handled);
     bool HandleLogRolling(Direction dir, bool& handled);
-    bool HandleSpearedMotion(Direction dir, bool& handled);
     bool HandleStepMotion(Direction dir, bool& handled);
-    void HandleForkReconnect();
+    void Settle();
     bool HandleBurnedStep(Direction dir, bool& handled);
 
     // plan stuff
+    bool PlanStepMotion(PlannedMove& plan) const;
+    bool PlanSpearedMotion(s8 spearedNo, PlannedMove& plan) const;
     bool PlanMoveUpwards(s8 x, s8 y, s8 z, PlannedMove& plan) const;
     bool PlanMoveSideways(s8 x, s8 y, s8 z, PlannedMove& plan) const;
     bool PlanHatRotation(s8 x, s8 y, s8 z, PlannedMove& plan) const;
+    bool PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const;
     void EnactPlan(const PlannedMove& plan);
-
-    // other, probably should live in the base class
-    s8 GetSpearedSausage();
 };

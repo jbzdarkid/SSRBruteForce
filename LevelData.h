@@ -204,6 +204,7 @@ protected: // Used in the Level engine
   inline Direction Inverse(Direction dir) const { return (Direction)(7 - dir); }
 
   s8 GetSausage(s8 x, s8 y, s8 z) const;
+  s8 GetSpearedSausage() const;
   bool IsWithinGrid(s8 x, s8 y, s8 z) const;
   bool CanWalkOnto(s8 x, s8 y, s8 z) const;
   bool IsWall(s8 x, s8 y, s8 z) const;
