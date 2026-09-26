@@ -45,7 +45,6 @@ bool Level3::Move(Direction dir) {
 }
 
 bool Level3::HandleLadderMotion(Direction dir, bool& handled) {
-    // If there isn't a ladder in the target direction, we can't climb. (TODO: Descent?)
     bool climb = false;
     if (IsLadder(_stephen.x, _stephen.y, _stephen.z, dir)) {
         // When forkless, stephen can only climb when he's facing the ladder.
@@ -97,7 +96,7 @@ bool Level3::HandleLadderMotion(Direction dir, bool& handled) {
         // Note that this does *not* indicate that the space is clear -- we're going to push that as we step up.
         auto [dx, dy] = Delta(dir);
         if (!CanWalkOnto(_stephen.x + dx, _stephen.y + dy, _stephen.z)) return false;
-        if (IsGrill(_stephen.x + dx, _stephen.y + dy, _stephen.z)) return false; // TODO: I think this is actually legal, and we're just supposed to descend again.
+        if (IsGrill(_stephen.x + dx, _stephen.y + dy, _stephen.z)) return false; // TODO: I think this is actually legal, and we're just supposed to descend again?
 
         // The ground is there, so the final movement is a shift *onto* the cell, which should be equivalent to a step motion.
         return HandleStepMotion(dir, handled);
