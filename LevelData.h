@@ -102,6 +102,8 @@ struct Sausage {
     Cook1B = 2, // If (x1, y1) is cooked when rolled over
     Cook2A = 4, // If (x2, y2) is cooked when not rolled over
     Cook2B = 8, // If (x2, y2) is cooked when rolled over
+
+    // TODO: Deprecate all of these.
     Rolled = 16,
     Cook1 = Cook1A | Cook1B, // If (x1, y1) is cooked on both sides
     Cook2 = Cook2A | Cook2B, // If (x2, y2) is cooked on both sides
@@ -120,6 +122,17 @@ struct Sausage {
     if (x_ == x2 && y_ == y2) return true;
     return false;
   }
+  // We require that sausages ends are always sorted. This can break during rotation.
+  inline void Normalize() {
+      if (x1 <= x2 && y1 <= y2) return;
+      std::swap(x1, x2);
+      std::swap(y1, y2);
+
+      u8 cook1 = flags & (Cook1A | Cook1B);
+      u8 cook2 = flags & (Cook2A | Cook2B);
+      flags = (cook1 >> 2) | (cook2 << 2);
+  }
+
   inline u16 CookedFaces() const { return __popcnt16(flags & FullyCooked); }
   inline bool IsFullyCooked() const { return (flags & FullyCooked) == FullyCooked; }
   // The compiler optimizes the std::pair reasonably well here.
@@ -129,9 +142,9 @@ struct Sausage {
   }
   // Used during a hat rotation along with swapping the ends.
   inline void SwapCookBits() {
-    u8 cook1 = flags & Cook1;
-    u8 cook2 = flags & Cook2;
-    flags = (flags & ~(u8)FullyCooked) | (u8)(cook1 << 2) | (u8)(cook2 >> 2);
+      u8 cook1 = flags & Cook1;
+      u8 cook2 = flags & Cook2;
+      flags = (flags & ~(u8)FullyCooked) | (u8)(cook1 << 2) | (u8)(cook2 >> 2);
   }
   bool operator==(const Sausage& other) const {
     static_assert(sizeof(Sausage) == 8);

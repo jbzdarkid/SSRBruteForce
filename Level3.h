@@ -53,25 +53,25 @@ private:
         s8 dz = 0;
         u64 sausagesToMove = 0;
         u64 sausagesToRoll = 0;
-        // TODO: Maybe bitflags if I get a lot of these booleans
         bool moveFork = false;
         bool moveStephen = false;
     };
 
     // Top-level helpers for the various types of motion, called directly from Move()
-    bool HandleLadderMotion(Direction dir, bool& handled);
-    bool HandleRotation(Direction dir, bool& handled);
-    bool HandleLogRolling(Direction dir, bool& handled);
-    bool HandleStepMotion(Direction dir, bool& handled);
-    void Settle();
-    bool HandleBurnedStep(Direction dir, bool& handled);
+    [[nodiscard]] bool HandleLadderMotion(Direction dir, bool& handled);
+    [[nodiscard]] bool HandleRotation(Direction dir, bool& handled);
+    [[nodiscard]] bool HandleSausageRotation(s8 z, bool clockwise, bool& rotated);
+    [[nodiscard]] bool HandleLogRolling(Direction dir, bool& handled);
+    [[nodiscard]] bool HandleStepMotion(Direction dir, bool& handled);
+    [[nodiscard]] bool Settle();
 
     // plan stuff
-    bool PlanStepMotion(PlannedMove& plan) const;
-    bool PlanSpearedMotion(s8 spearedNo, PlannedMove& plan) const;
-    bool PlanMoveUpwards(s8 x, s8 y, s8 z, PlannedMove& plan) const;
-    bool PlanMoveSideways(s8 x, s8 y, s8 z, PlannedMove& plan) const;
-    bool PlanHatRotation(s8 x, s8 y, s8 z, PlannedMove& plan) const;
-    bool PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const;
-    void EnactPlan(const PlannedMove& plan);
+    [[nodiscard]] bool PlanStepMotion(PlannedMove& plan) const;
+    [[nodiscard]] bool PlanMoveUpwards(s8 x, s8 y, s8 z, PlannedMove& plan) const;
+    [[nodiscard]] bool PlanMoveSideways(s8 x, s8 y, s8 z, PlannedMove& plan) const;
+    void PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const;
+    [[nodiscard]] bool EnactPlan(const PlannedMove& plan);
+
+    // should go in leveldata maybe. 'bool' functions feel very level-coded.
+    [[nodiscard]] bool CookSausage(Sausage& sausage) const;
 };

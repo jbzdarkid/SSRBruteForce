@@ -35,11 +35,11 @@ bool Level3::Move(Direction dir) {
     if (!handled && !HandleLogRolling(dir, handled)) return false;
     if (!handled && !HandleStepMotion(dir, handled)) return false;
 
-    Settle();
+    if (!Settle()) return false;
 
-    if (!HandleBurnedStep(dir, handled)) return false;
-
-    Settle();
+    if (IsGrill(_stephen.x, _stephen.y, _stephen.z)) {
+        return Move(Inverse(dir));
+    }
 
     return true;
 }
@@ -89,7 +89,7 @@ bool Level3::HandleLadderMotion(Direction dir, bool& handled) {
             }
             if (!PlanMoveUpwards(_stephen.x, _stephen.y, _stephen.z, plan)) return false;
             plan.AddStephen();
-            EnactPlan(plan);
+            if (!EnactPlan(plan)) return false;
         }
         while (IsLadder(_stephen.x, _stephen.y, _stephen.z, dir));
 
@@ -132,7 +132,7 @@ bool Level3::HandleLadderMotion(Direction dir, bool& handled) {
                     plan.AddFork();
                 }
             }
-            EnactPlan(plan);
+            if (!EnactPlan(plan)) return false;
         }
         while (IsLadder(_stephen.x, _stephen.y, _stephen.z - 1, dir));
 
@@ -155,7 +155,7 @@ bool Level3::HandleRotation(Direction dir, bool& handled) {
         PlannedMove forkPlan { dir };
         if (!PlanMoveSideways(_stephen.forkX, _stephen.forkY, _stephen.forkZ, forkPlan)) return false;
         forkPlan.AddFork();
-        EnactPlan(forkPlan);
+        if (!EnactPlan(forkPlan)) return false;
 
         // Then, the fork pushes "behind" us as it completes its rotation. This move can fail, in which case we "bonk".
         PlannedMove bonkPlan { Inverse(_stephen.dir) };
@@ -164,21 +164,106 @@ bool Level3::HandleRotation(Direction dir, bool& handled) {
             auto [dx, dy] = Delta(Inverse(dir));
             _stephen.forkX += dx;
             _stephen.forkY += dy;
-
-            return true; // Not an illegal move
+            return true; // Bonked
         }
         bonkPlan.AddFork();
-        EnactPlan(bonkPlan);
-        _stephen.forkDir = dir; // The fork should end up facing the same way as stephen, i.e. pointing in the direction we pushed.
+        if (!EnactPlan(bonkPlan)) return false;
     }
 
-    // TODO. I need some kind of 'rotation' flag on the plan, maybe?
-    // Or maybe... 
-    // PlannedMove hatRotation { dir };
-    // PlanHatRotation(_stephen.x, _stephen.y, _stephen.z, hatRotation);
-    // EnactPlan(hatRotation);
+    bool clockwise = false;
+    if      (_stephen.dir == Up)    clockwise = (dir == Right);
+    else if (_stephen.dir == Right) clockwise = (dir == Down);
+    else if (_stephen.dir == Down)  clockwise = (dir == Left);
+    else if (_stephen.dir == Left)  clockwise = (dir == Up);
+
+    for (s8 z = _stephen.z + 1; z < 16; z++) {
+        if (!_stephen.HasFork() && _stephen.forkX == _stephen.x && _stephen.forkY == _stephen.y && _stephen.forkZ == z) {
+            // Forks rotate with no requirements.
+            if      (_stephen.forkDir == Up)    _stephen.forkDir = (clockwise ? Right : Left);
+            else if (_stephen.forkDir == Right) _stephen.forkDir = (clockwise ? Down : Up);
+            else if (_stephen.forkDir == Down)  _stephen.forkDir = (clockwise ? Left : Right);
+            else if (_stephen.forkDir == Left)  _stephen.forkDir = (clockwise ? Up : Down);
+            continue;
+        }
+
+        bool rotated = false;
+        if (!HandleSausageRotation(z, clockwise, rotated)) return false; // If we failed, that's because this rotation burned a sausage.
+        if (!rotated) break;
+    }
+
+    // Finally, rotate stephen to face the direction we pushed.
+    // Note: If we have the fork, its direction is implied (and doesn't need to change).
+    _stephen.dir = dir;
+
     return true;
 }
+
+bool Level3::HandleSausageRotation(s8 z, bool clockwise, bool& rotated) {
+    s8 sausageNo = GetSausage(_stephen.x, _stephen.y, z);
+    if (sausageNo == -1) return true;
+
+    Sausage& sausage = _sausages[sausageNo];
+
+    Direction bonkDir = None;
+    Direction pushDir = None;
+    s8& x = sausage.x1;
+    s8& y = sausage.y1;
+
+    // Case 1: Sausage is pointing Up
+    if (sausage.x1 == _stephen.x && sausage.y1 == _stephen.y - 1) {
+        bonkDir = (clockwise ? Left : Right);
+        pushDir = Down;
+        s8& x = sausage.x1;
+        s8& y = sausage.y1;
+
+    // Case 2: Sausage is pointing Down
+    } else if (sausage.x2 == _stephen.x && sausage.y2 == _stephen.y + 1) {
+        bonkDir = (clockwise ? Right : Left);
+        pushDir = Up;
+        s8& x = sausage.x2;
+        s8& y = sausage.y2;
+
+    // Case 3: Sausage is pointing Left
+    } else if (sausage.x1 == _stephen.x - 1 && sausage.y1 == _stephen.y) {
+        bonkDir = (clockwise ? Up : Down);
+        pushDir = Right;
+        s8& x = sausage.x1;
+        s8& y = sausage.y1;
+
+    // Case 4: Sausage is pointing Right
+    } else if (sausage.x2 == _stephen.x - 1 && sausage.y2 == _stephen.y) {
+        bonkDir = (clockwise ? Down : Up);
+        pushDir = Left;
+        s8& x = sausage.x2;
+        s8& y = sausage.y2;
+
+    } else { assert(false); }
+
+    if (CanWalkOnto(x, y, z)) return true; // Supported on the far side, so we won't rotate.
+
+    PlannedMove bonkPlan { bonkDir };
+    if (!PlanMoveSideways(x, y, z, bonkPlan)) return true; // Sausage cannot rotate, but not an illegal move.
+    if (!EnactPlan(bonkPlan)) return false;
+    auto [dx, dy] = Delta(bonkPlan.dir);
+
+    // If the push fails, the sausage bonks does not move -- but anything it bonked, does.
+    PlannedMove pushPlan { pushDir };
+    if (!PlanMoveSideways(x + dx, y + dy, z, pushPlan)) return true; // Sausage bonks, not an illegal move
+    if (!EnactPlan(pushPlan)) return false;
+
+    // We are rotating the sausage by directly manipulating the coordinates.
+    rotated = true;
+    x += dx;
+    y += dy;
+    std::tie(dx, dy) = Delta(pushPlan.dir);
+    x += dx;
+    y += dy;
+    sausage.Normalize();
+
+    if (!CookSausage(sausage)) return false;
+    return true;
+}
+
 
 bool Level3::HandleLogRolling(Direction dir, bool& handled) {
     // Stephen can only log roll when he is standing on a sausage.
@@ -204,7 +289,7 @@ bool Level3::HandleLogRolling(Direction dir, bool& handled) {
     handled = true; // We are on a sausage which can roll
 
     if (!PlanStepMotion(plan)) return false;
-    EnactPlan(plan);
+    if (!EnactPlan(plan)) return false;
 
     return true;
 }
@@ -214,21 +299,56 @@ bool Level3::HandleStepMotion(Direction dir, bool& handled) {
 
     PlannedMove plan { dir };
     if (!PlanStepMotion(plan)) return false;
-    EnactPlan(plan);
+    if (!EnactPlan(plan)) return false;
     return true;
 }
 
-void Level3::Settle() {
-    // yep. 
+bool Level3::Settle() {
+    // Sadly there's not really another good way to deal with gravity.
+    // We could *maybe* mark sausages that were likely to be affected to shave off some loop cost.
 
-    // AI says:
-    // 1. Check for unsupported sausages (noting that a held fork is a support)
-    // 2. repeat (which seems slow)
-    // Maybe we do z-indexing here?
-    // ... or we could do a plan, again. That sounds smart. Plan upwards from every unsupported sausage.
-    // or not. What if we drop twice? That would be annoying.
-    // Yeah I'm a fan of the z-index approach. Nothing can really /fail/ here, which is why it's not in the spirit of a Plan function.
+    s8 maxZ = 0;
+    for (const Sausage& sausage : _sausages) {
+        if (sausage.z > maxZ) maxZ = sausage.z;
+    }
+    for (s8 z = 0; z < maxZ + 1; z++) {
+        for (u8 i = 0; i < NUM_SAUSAGES; i++) {
+            Sausage& sausage = _sausages[i];
+            if (sausage.z != z) continue;
 
+            // TODO: This is *very* unoptimized. We're starting with "make it work".
+            s8 newZ = z - 1;
+            for (; newZ >= 0; newZ--) {
+                if (IsWall(sausage.x1, sausage.y1, newZ)) break;
+                if (_stephen.x == sausage.x1 && _stephen.y == sausage.y1 && _stephen.z == newZ) break;
+                if (_stephen.forkX == sausage.x1 && _stephen.forkY == sausage.y1 && _stephen.forkZ == newZ) break;
+                if (GetSausage(sausage.x1, sausage.y1, newZ) != -1) break;
+
+                if (IsWall(sausage.x2, sausage.y2, newZ)) break;
+                if (_stephen.x == sausage.x2 && _stephen.y == sausage.y2 && _stephen.z == newZ) break;
+                if (_stephen.forkX == sausage.x2 && _stephen.forkY == sausage.y2 && _stephen.forkZ == newZ) break;
+                if (GetSausage(sausage.x2, sausage.y2, newZ) != -1) break;
+
+                if (newZ == 0) return false; // The sausage is about to fall out of the world.
+            }
+            if (newZ < sausage.z) {
+                sausage.z = newZ + 1;
+                if (!CookSausage(sausage)) return false;
+            }
+        }
+
+        if (_stephen.forkZ == z) {
+            s8 newZ = _stephen.forkZ - 1;
+            for (; newZ >= 0; newZ--) {
+                if (IsWall(_stephen.forkX, _stephen.forkY, newZ)) break;
+                if (_stephen.x == _stephen.forkX && _stephen.y == _stephen.forkY && _stephen.z == newZ) break;
+                if (GetSausage(_stephen.forkX, _stephen.forkY, newZ) != -1) break;
+
+                if (newZ == 0) return false; // The sausage is about to fall out of the world.
+            }
+            _stephen.forkZ = newZ + 1;
+        }
+    }
 
     // Finally, check if we have picked up our fork, since it may have dropped into our hands
     // Note: Dir being equal implies !HasFork() because then we would have forkDir == None
@@ -238,6 +358,8 @@ void Level3::Settle() {
             _stephen.forkDir = None; // We now have picked up the fork
         }
     }
+
+    return true;
 }
 
 bool Level3::PlanStepMotion(PlannedMove& plan) const {
@@ -347,119 +469,29 @@ bool Level3::PlanMoveSideways(s8 x, s8 y, s8 z, PlannedMove& plan) const {
     return true; // Empty space
 }
 
-bool Level3::PlanHatRotation(s8 x, s8 y, s8 z, PlannedMove& plan) const {
-    // TODO: AAAAAAAAAAAAH
-    // I think we can re-use the fork rotation code and/or move it here?
-    // And we should also do the same carry/push plan we have below.
-    return true;
-}
-
-bool Level3::PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const {
+void Level3::PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const {
     // We are analyzing the cell above the requested one.
     z++;
 
     s8 sausageNo = GetSausage(x, y, z + 1);
-    if (sausageNo == -1) return false;
-    if (plan.MoveSausage(sausageNo)) return false;
+    if (sausageNo == -1) return;
+    if (plan.MoveSausage(sausageNo)) return;
 
     // TODO: We need to check for double-moves here. Sigh.
 
     PlannedMove carryPlan { plan.dir };
     // If the carry fails that just means the plan wasn't changed.
-    if (!PlanMoveSideways(x, y, z, carryPlan)) return false;
+    if (!PlanMoveSideways(x, y, z, carryPlan)) return;
 
     // Adopt the carried sausage (and anything it pushed) in the original plan.
     plan.Adopt(carryPlan);
     plan.AddSausage(sausageNo, false); // Carried sausages do not roll
-    return true;
 }
 
-/*
-bool Level3::PlanCarry(PlannedMove& plan) const {
-    // This is quite complex. My initial thought was to build up a vertically carried load,
-    // then translate it, but it's not that simple.
-    // This is because a stack which moves could push into *another stack*, which would also need to carry.
-    // I mean... we could do that. I just worry that we're not being careful enough.
-
-    // I'm basically picturing that we go 'sausage by sausage', but I don't know if a DFS is safe for this.
-    // For example, a carried sausage might report that its other end isn't moving, but then (later) report that it is.
-
-    // Ok. What's the simple version of this? It's just "no follow-on motion". Assume that once we're carrying everything, the other objects are static.
-    // That... will cause issues eventually.
-    // Hmm. Does a BFS model this properly? Or do we really need the full loop?
-
-    // How well does the layer-by-layer idea work?
-    // I think it simplifies the problem (at least a little bit), because it says "there are no carried sausages".
-    // Each sausage is just itself -- it's either supported by a moving sausage, a rolling sausage, a wall, etc.
-    // As such, we can argue about it entirely.
-    // Then, we can deal with pushing... probably. Might be simplest to flag any pushed sausages as we go.
-
-
-    // We are going through this carry layer by layer. This allows us to think about each sausage individually, 
-    for (s8 z = 0; z < 16; z++) {
-        bool foundAnySausagesAtZ = false;
-        for (s8 i = 0; i < _sausages.Size(); i++) {
-            Sausage sausage = _sausages[i];
-            if (sausage.z != z) continue;
-            foundAnySausagesAtZ = true;
-
-            // If either support on the sausage is a wall, it won't move.
-            if (IsWall(sausage.x1, sausage.y1, sausage.z - 1)) continue;
-            if (IsWall(sausage.x2, sausage.y2, sausage.z - 1)) continue;
-
-            // If either support is a non-moving sausage, we also don't move.
-            s8 sausageNo1 = GetSausage(sausage.x1, sausage.y1, sausage.z - 1);
-            if (sausageNo1 != -1 && !plan.MoveSausage(sausageNo1)) continue;
-            s8 sausageNo2 = GetSausage(sausage.x2, sausage.y2, sausage.z - 1);
-            if (sausageNo2 != -1 && !plan.MoveSausage(sausageNo2)) continue;
-
-            // If either support is a *moving* sausage, we *do* move.
-            if (sausageNo1 != -1 && plan.MoveSausage(sausageNo1)) plan.AddSausage(i, false);
-            else if (sausageNo2 != -1 && plan.MoveSausage(sausageNo2)) plan.AddSausage(i, false);
-
-            // Then, we check to see if this sausage is pushing another sausage.
-            // 1. We're pushing a sausage that was already scanned -> If it's in the move plan, it continues to move rigidly.
-            // 2. We're pushing a sausage that wasn't already scanned -> We will correct that (I hope) when we evaluate it.
-        }
-
-        if (!foundAnySausagesAtZ) break;
-
-        // Then, check to see if any of these sausages are pushing 
-    }
-}
-*/
-
-/* Here's what the AI came up with for "find the supported set":
-u64 Level3::MovingLoad(s8 base) const {
-    if (base == -1) return 0;
-    u64 mask = (1ull << base);
-    for (bool grew = true; grew; ) {
-        grew = false;
-        for (int i = 0; i < _sausages.Size(); i++) {
-            if (mask & (1ull << i)) continue;
-            const Sausage& s = _sausages[i];
-            s8 belowA = GetSausage(s.x1, s.y1, s.z - 1), belowB = GetSausage(s.x2, s.y2, s.z - 1);
-            bool onLoad = (belowA != -1 && (mask & (1ull << belowA))) || (belowB != -1 && (mask & (1ull << belowB)));
-            if (!onLoad || AnchoredAt(s.x1, s.y1, s.z, (s8)i, mask) || AnchoredAt(s.x2, s.y2, s.z, (s8)i, mask)) continue;
-            mask |= (1ull << i);
-            grew = true;
-        }
-    }
-    return mask;
-}
-
-bool Level3::AnchoredAt(s8 x, s8 y, s8 z, s8 self, u64 moving) const {
-    if (z < 0 || IsWall(x, y, z)) return false;
-    if (z == 0 ? CanWalkOnto(x, y, 0) : IsWall(x, y, z - 1)) return true;
-    s8 below = GetSausage(x, y, z - 1);
-    return below != -1 && below != self && !(moving & (1ull << below));
-}
-*/
-
-void Level3::EnactPlan(const PlannedMove& plan) {
+bool Level3::EnactPlan(const PlannedMove& plan) {
     for (u8 i = 0; i < NUM_SAUSAGES; i++) {
         if (plan.MoveSausage(i)) {
-            Sausage sausage = _sausages[i];
+            Sausage& sausage = _sausages[i];
             if (!_stephen.HasFork() && sausage.IsAt(_stephen.forkX, _stephen.forkY, _stephen.forkZ)) {
                 // If the fork is dropped and embedded in a sausage, it moves with the sausage.
                 _stephen.forkX += plan.dx;
@@ -485,11 +517,16 @@ void Level3::EnactPlan(const PlannedMove& plan) {
             sausage.z += plan.dz;
 
             if (plan.RollSausage(i)) {
-                // TODO: This is my chance to nix the Rolled flag!
-                sausage.flags ^= Sausage::Flags::Rolled;
+                u8 cookA = sausage.flags & (Sausage::Flags::Cook1A | Sausage::Flags::Cook2A);
+                u8 cookB = sausage.flags & (Sausage::Flags::Cook1B | Sausage::Flags::Cook2B);
+                sausage.flags = (cookA >> 1) | (cookB << 1);
             }
 
-            // TODO: Cooking happens here? Maybe?
+            // This is one of the few places that changes the position of a sausage.
+            // But, we only want to take an action if the sausage actually moved (or rolled in place)
+            if (plan.dx != 0 || plan.dy != 0 || plan.RollSausage(i)) {
+                if (!CookSausage(sausage)) return false;
+            }
         }
     }
 
@@ -504,4 +541,17 @@ void Level3::EnactPlan(const PlannedMove& plan) {
         _stephen.y += plan.dy;
         _stephen.z += plan.dz;
     }
+
+    return true;
+}
+
+bool Level3::CookSausage(Sausage& sausage) const {
+    u8 toCook = 0;
+    if (IsGrill(sausage.x1, sausage.y1, sausage.z)) toCook |= Sausage::Cook1A;
+    if (IsGrill(sausage.x2, sausage.y2, sausage.z)) toCook |= Sausage::Cook2A;
+    if (toCook == 0) return true;
+
+    if (sausage.flags & toCook) return false; // Burned
+    sausage.flags |= toCook;
+    return true;
 }
