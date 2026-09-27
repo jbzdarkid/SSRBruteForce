@@ -25,7 +25,7 @@ extern "C" __declspec(dllimport) int   __stdcall SetForegroundWindow(void* hWnd)
 
 class TestSymmetryHelper {
   std::function<Direction(Direction)> _sym;
-  Level _level;
+  Level3 _level;
   int _width;  // logical (pre-transform) dims -- Transform always maps in this frame
   int _height;
   Sausage _expected{}; // the test's tracked sausage, in the logical frame (set by AssertSausage)
@@ -65,8 +65,16 @@ class TestSymmetryHelper {
     return out;
   }
 
+  // Level3 has no Rolled flag: a roll swaps each end's A/B cook faces instead.
+  static void FoldRolled(Sausage& s) {
+    if (!(s.flags & Sausage::Rolled)) return;
+    u8 cookA = s.flags & (Sausage::Cook1A | Sausage::Cook2A);
+    u8 cookB = s.flags & (Sausage::Cook1B | Sausage::Cook2B);
+    s.flags = (u8)((cookA << 1) | (cookB >> 1));
+  }
+
 public:
-  TestSymmetryHelper(const std::function<Direction(Direction)>& sym, Level&& level) : _sym(sym), _level(std::move(level)) {
+  TestSymmetryHelper(const std::function<Direction(Direction)>& sym, Level3&& level) : _sym(sym), _level(std::move(level)) {
     _width = _level._width;
     _height = _level._height;
 
@@ -111,6 +119,7 @@ public:
 
     // Transform all the sausages
     for (Sausage& sausage : _level._sausages) {
+      FoldRolled(sausage);
       InlineTransform(sausage.x1, sausage.y1);
       InlineTransform(sausage.x2, sausage.y2);
       // Restore the 'first point is upper-left' invariant
@@ -200,6 +209,7 @@ public:
 
   void AssertSausage(Sausage expected) {
     _expected = expected; // remember the logical baseline so AssertSausageMoved can step from it
+    FoldRolled(expected);
     InlineTransform(expected.x1, expected.y1);
     InlineTransform(expected.x2, expected.y2);
 

@@ -114,12 +114,14 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\Level3.cpp" />
     <ClCompile Include="DeltaEncodingTests.cpp" />
     <ClCompile Include="LogicTests.cpp" />
     <ClCompile Include="..\Level2.cpp" />
     <ClCompile Include="..\LevelData.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\Level3.h" />
     <ClInclude Include="TestSymmetryHelper.h" />
     <ClInclude Include="..\LayerCache.h" />
     <ClInclude Include="..\Level2.h" />

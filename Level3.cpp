@@ -205,58 +205,58 @@ bool Level3::HandleSausageRotation(s8 z, bool clockwise, bool& rotated) {
 
     Direction bonkDir = None;
     Direction pushDir = None;
-    s8& x = sausage.x1;
-    s8& y = sausage.y1;
+    s8* x = nullptr;
+    s8* y = nullptr;
 
     // Case 1: Sausage is pointing Up
     if (sausage.x1 == _stephen.x && sausage.y1 == _stephen.y - 1) {
-        bonkDir = (clockwise ? Left : Right);
+        bonkDir = (clockwise ? Right : Left);
         pushDir = Down;
-        s8& x = sausage.x1;
-        s8& y = sausage.y1;
+        x = &sausage.x1;
+        y = &sausage.y1;
 
     // Case 2: Sausage is pointing Down
     } else if (sausage.x2 == _stephen.x && sausage.y2 == _stephen.y + 1) {
-        bonkDir = (clockwise ? Right : Left);
+        bonkDir = (clockwise ? Left : Right);
         pushDir = Up;
-        s8& x = sausage.x2;
-        s8& y = sausage.y2;
+        x = &sausage.x2;
+        y = &sausage.y2;
 
     // Case 3: Sausage is pointing Left
     } else if (sausage.x1 == _stephen.x - 1 && sausage.y1 == _stephen.y) {
         bonkDir = (clockwise ? Up : Down);
         pushDir = Right;
-        s8& x = sausage.x1;
-        s8& y = sausage.y1;
+        x = &sausage.x1;
+        y = &sausage.y1;
 
     // Case 4: Sausage is pointing Right
-    } else if (sausage.x2 == _stephen.x - 1 && sausage.y2 == _stephen.y) {
+    } else if (sausage.x2 == _stephen.x + 1 && sausage.y2 == _stephen.y) {
         bonkDir = (clockwise ? Down : Up);
         pushDir = Left;
-        s8& x = sausage.x2;
-        s8& y = sausage.y2;
+        x = &sausage.x2;
+        y = &sausage.y2;
 
     } else { assert(false); }
 
-    if (CanWalkOnto(x, y, z)) return true; // Supported on the far side, so we won't rotate.
+    if (CanWalkOnto(*x, *y, z)) return true; // Supported on the far side, so we won't rotate.
 
     PlannedMove bonkPlan { bonkDir };
-    if (!PlanMoveSideways(x, y, z, bonkPlan)) return true; // Sausage cannot rotate, but not an illegal move.
+    if (!PlanMoveSideways(*x, *y, z, bonkPlan)) return true; // Sausage cannot rotate, but not an illegal move.
     if (!EnactPlan(bonkPlan)) return false;
     auto [dx, dy] = Delta(bonkPlan.dir);
 
     // If the push fails, the sausage bonks does not move -- but anything it bonked, does.
     PlannedMove pushPlan { pushDir };
-    if (!PlanMoveSideways(x + dx, y + dy, z, pushPlan)) return true; // Sausage bonks, not an illegal move
+    if (!PlanMoveSideways(*x + dx, *y + dy, z, pushPlan)) return true; // Sausage bonks, not an illegal move
     if (!EnactPlan(pushPlan)) return false;
 
     // We are rotating the sausage by directly manipulating the coordinates.
     rotated = true;
-    x += dx;
-    y += dy;
+    *x += dx;
+    *y += dy;
     std::tie(dx, dy) = Delta(pushPlan.dir);
-    x += dx;
-    y += dy;
+    *x += dx;
+    *y += dy;
     sausage.Normalize();
 
     if (!CookSausage(sausage)) return false;
@@ -280,6 +280,7 @@ bool Level3::HandleLogRolling(Direction dir, bool& handled) {
     PlannedMove plan { Inverse(dir) };
     if (!PlanMoveSideways(sausage.x1, sausage.y1, sausage.z, plan)) return true;
     if (!PlanMoveSideways(sausage.x2, sausage.y2, sausage.z, plan)) return true;
+    plan.AddSausage(sausageNo, true);
 
     // If stephen himself can't move, we need to reject the overall move, not fall through to something else.
     if (!PlanMoveSideways(_stephen.x, _stephen.y, _stephen.z, plan)) return false;
@@ -303,49 +304,46 @@ bool Level3::HandleStepMotion(Direction dir, bool& handled) {
 }
 
 bool Level3::Settle() {
+    if (!CanWalkOnto(_stephen.x, _stephen.y, _stephen.z)) return false; // One central location to check if we've walked off the map.
+    
     // Sadly there's not really another good way to deal with gravity.
     // We could *maybe* mark sausages that were likely to be affected to shave off some loop cost.
 
+    s8 minZ = 0x7F;
     s8 maxZ = 0;
     for (const Sausage& sausage : _sausages) {
+        if (sausage.z < minZ) minZ = sausage.z;
         if (sausage.z > maxZ) maxZ = sausage.z;
     }
-    for (s8 z = 0; z < maxZ + 1; z++) {
+    if (_stephen.forkZ < minZ) minZ = _stephen.forkZ;
+    if (_stephen.forkZ > maxZ) maxZ = _stephen.forkZ;
+
+    for (s8 z = minZ; z < maxZ + 1; z++) {
         for (u8 i = 0; i < NUM_SAUSAGES; i++) {
             Sausage& sausage = _sausages[i];
             if (sausage.z != z) continue;
+            if (_stephen.HasFork() && sausage.IsAt(_stephen.forkX, _stephen.forkY, _stephen.forkZ)) continue; // Speared by a held fork
 
-            // TODO: This is *very* unoptimized. We're starting with "make it work".
-            s8 newZ = z - 1;
-            for (; newZ >= 0; newZ--) {
-                if (IsWall(sausage.x1, sausage.y1, newZ)) break;
-                if (_stephen.x == sausage.x1 && _stephen.y == sausage.y1 && _stephen.z == newZ) break;
-                if (_stephen.forkX == sausage.x1 && _stephen.forkY == sausage.y1 && _stephen.forkZ == newZ) break;
-                if (GetSausage(sausage.x1, sausage.y1, newZ) != -1) break;
+            // TODO: This is unoptimized (we're iterating all sausages inside CanWalkOnto). I'm just starting with "make it work".
+            for (; sausage.z >= 0; sausage.z--) {
+                if (CanWalkOnto(sausage.x1, sausage.y1, sausage.z)) break;
+                if (CanWalkOnto(sausage.x2, sausage.y2, sausage.z)) break;
 
-                if (IsWall(sausage.x2, sausage.y2, newZ)) break;
-                if (_stephen.x == sausage.x2 && _stephen.y == sausage.y2 && _stephen.z == newZ) break;
-                if (_stephen.forkX == sausage.x2 && _stephen.forkY == sausage.y2 && _stephen.forkZ == newZ) break;
-                if (GetSausage(sausage.x2, sausage.y2, newZ) != -1) break;
-
-                if (newZ == 0) return false; // The sausage is about to fall out of the world.
+                if (sausage.IsAt(_stephen.x, _stephen.y, _stephen.z + 1)) break;
+                if (sausage.IsAt(_stephen.forkX, _stephen.forkY, _stephen.forkZ + 1)) break;
             }
-            if (newZ < sausage.z) {
-                sausage.z = newZ + 1;
+            if (sausage.z < 0) return false; // The sausage fell out of the world.
+            if (sausage.z < z) { // The sausage moved, so it may need to be re-cooked
                 if (!CookSausage(sausage)) return false;
             }
         }
 
-        if (_stephen.forkZ == z) {
-            s8 newZ = _stephen.forkZ - 1;
-            for (; newZ >= 0; newZ--) {
-                if (IsWall(_stephen.forkX, _stephen.forkY, newZ)) break;
-                if (_stephen.x == _stephen.forkX && _stephen.y == _stephen.forkY && _stephen.z == newZ) break;
-                if (GetSausage(_stephen.forkX, _stephen.forkY, newZ) != -1) break;
-
-                if (newZ == 0) return false; // The sausage is about to fall out of the world.
+        if (!_stephen.HasFork() && _stephen.forkZ == z) {
+            for (; _stephen.forkZ >= 0; _stephen.forkZ--) {
+                if (CanWalkOnto(_stephen.forkX, _stephen.forkY, _stephen.forkZ)) break;
+                if (_stephen.x == _stephen.forkX && _stephen.y == _stephen.forkY && _stephen.z == _stephen.forkZ - 1) break;
             }
-            _stephen.forkZ = newZ + 1;
+            if (_stephen.forkZ < 0) return false; // The fork fell out of the world.
         }
     }
 
@@ -364,9 +362,6 @@ bool Level3::Settle() {
 bool Level3::PlanStepMotion(PlannedMove& plan) const {
     s8 spearedNo = GetSpearedSausage();
     if (spearedNo != -1) {
-        if (!PlanMoveSideways(_stephen.x, _stephen.y, _stephen.z, plan)) return false;
-        plan.AddStephen();
-
         Sausage speared = _sausages[spearedNo];
 
         // Separately check if the speared sausage can move, to determine if we need to unspear.
@@ -382,9 +377,8 @@ bool Level3::PlanStepMotion(PlannedMove& plan) const {
             PlanCarry(speared.x2, speared.y2, speared.z, plan);
         } else {
             // If the speared sausage cannot move, we can salvage by unspearing, but only if we're moving exactly backwards.
-            if (plan.dir != _stephen.dir) return false;
+            if (plan.dir != Inverse(_stephen.dir)) return false;
         }
-        plan.AddFork();
     } else {
         // If we're not speared, we check the fork's movement directly.
         PlannedMove forkPlan { plan.dir };
@@ -392,16 +386,22 @@ bool Level3::PlanStepMotion(PlannedMove& plan) const {
             // The fork can move -- fold it into the main plan.
             if (!plan.Adopt(forkPlan)) return false;
         } else {
-            // If the fork can't move, we can salvage by spearing, but only if we're moving exactly forwards.
-            if (plan.dir != Inverse(_stephen.dir)) return false;
+            // If the fork can't move, we can salvage by spearing, but only if we're moving exactly forwards and into a sausage.
+            if (plan.dir != _stephen.dir) return false;
+            if (!_stephen.HasFork()) return false;
+            auto [dx, dy] = Delta(plan.dir);
+            if (GetSausage(_stephen.forkX + dx, _stephen.forkY + dy, _stephen.forkZ) == -1) return false;
         }
+    }
+
+    if (_stephen.HasFork()) {
+        PlanCarry(_stephen.forkX, _stephen.forkY, _stephen.forkZ, plan);
         plan.AddFork();
     }
 
-    PlannedMove carryPlan { plan.dir };
-    carryPlan.AddSausage(spearedNo, false);
-    carryPlan.AddStephen();
-    PlanCarry(_stephen.x, _stephen.y, _stephen.z, carryPlan);
+    if (!PlanMoveSideways(_stephen.x, _stephen.y, _stephen.z, plan)) return false;
+    plan.AddStephen();
+    PlanCarry(_stephen.x, _stephen.y, _stephen.z, plan);
     return true;
 }
 
@@ -472,7 +472,7 @@ void Level3::PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const {
     // We are analyzing the cell above the requested one.
     z++;
 
-    s8 sausageNo = GetSausage(x, y, z + 1);
+    s8 sausageNo = GetSausage(x, y, z);
     if (sausageNo == -1) return;
     if (plan.MoveSausage(sausageNo)) return;
 
@@ -518,7 +518,7 @@ bool Level3::EnactPlan(const PlannedMove& plan) {
             if (plan.RollSausage(i)) {
                 u8 cookA = sausage.flags & (Sausage::Flags::Cook1A | Sausage::Flags::Cook2A);
                 u8 cookB = sausage.flags & (Sausage::Flags::Cook1B | Sausage::Flags::Cook2B);
-                sausage.flags = (cookA >> 1) | (cookB << 1);
+                sausage.flags = (cookA << 1) | (cookB >> 1);
             }
 
             // This is one of the few places that changes the position of a sausage.

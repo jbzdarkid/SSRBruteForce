@@ -1,5 +1,5 @@
 #include "CppUnitTest.h"
-#include "Level2.h"
+#include "Level3.h"
 
 #include <string>
 
@@ -57,12 +57,12 @@ Direction Flip(Direction dir) {
 
 TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(SpearSausageDuringBurnedStep) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _____   A"
-      " _____   A"
-      " >#bb1   C"
-      " _____   C"
+      " _____   a"
+      " _____   a"
+      " >#bb1   c"
+      " _____   c"
       " _____    "
       "          "));
     level.AssertPosition(1, 3, Right);
@@ -76,7 +76,7 @@ TEST_CLASS(OneOffTests) {
   // shoves it one cell further along, it falls to its support, and the end-of-move reconnect takes it back into hand
   // (5-5 Land's End m30). Without the shove it would end co-located with Stephen and never reattach.
   MAKE_SYMMETRICAL_TEST(ForkReattachClimbingOntoThrownFork) {
-    TestSymmetryHelper level(symmetry, Level(8, 5, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 5, "arena",
       "________"
       "_R11____"
       "________"
@@ -95,7 +95,7 @@ TEST_CLASS(OneOffTests) {
   // cell it vacated. Before the fix only a WALL was checked for, so the fork came to rest inside the sausage -- an
   // overlapping state that corrupted everything downstream (5-11 Rough View m143).
   MAKE_SYMMETRICAL_TEST(ShovedForkPushesSausageItLandsIn) {
-    TestSymmetryHelper level(symmetry, Level(8, 5, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 5, "arena",
       "________"
       "________"
       "_>_aa___"
@@ -114,7 +114,7 @@ TEST_CLASS(OneOffTests) {
   // straight back into hand. It must not fall first: dropping it to the floor leaves forkZ != stephen.z, the reconnect
   // can no longer fire, and a detached fork is left resting off the map (3-12 Cold Horizon m204).
   MAKE_SYMMETRICAL_TEST(ForkShovedOffLedgeIsCaughtNotDropped) {
-    TestSymmetryHelper level(symmetry, Level(6, 5, "arena",
+    TestSymmetryHelper level(symmetry, Level3(6, 5, "arena",
       "______"
       "______"
       "___R1 "  // ladder at (3,2), ledge top at (4,2) z=1, then the void
@@ -132,7 +132,7 @@ TEST_CLASS(OneOffTests) {
   // bare fork-borne sausage as a free-hanging bridge and rolled it (3-8 Cold Head m407, 3-4 Cold Trail m464,
   // 3-5 Cold Cliff m191 -- three independent repros of the same rule).
   MAKE_SYMMETRICAL_TEST(AnchoredForkHatDoesNotRollWhenCarriedUpLadder) {
-    TestSymmetryHelper level(symmetry, Level(8, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 7, "arena",
       "________"
       "________"
       "________"
@@ -156,7 +156,7 @@ TEST_CLASS(OneOffTests) {
   // PlanSausagePush committed the first branch before discovering the second was blocked, stranding it (5-3 Skeleton
   // m273). Letters run in the parser's index order -- the first one it sees has to be 'a'.
   MAKE_SYMMETRICAL_TEST(BranchingPushIsAtomicWhenOneBranchBlocked) {
-    TestSymmetryHelper level(symmetry, Level(8, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
       "___1____"
       "__ab____"
       "__ab____"
@@ -178,7 +178,7 @@ TEST_CLASS(OneOffTests) {
   // just sits where it landed. Before the fix, a forkless press here walked straight off instead of rolling
   // (5-9 Drumlin m292).
   MAKE_SYMMETRICAL_TEST(ForklessStephenLogRollsRidingTheSausage) {
-    TestSymmetryHelper level(symmetry, Level(8, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
       "________"
       "________"
       "________"
@@ -203,7 +203,7 @@ TEST_CLASS(OneOffTests) {
   // staying on top of it. Level2 used to refuse the whole step as an unmodelled "rider fling", which stalled the
   // recorded solutions for 5-8 Open Baths (m5) and 5-3 Skeleton (m132).
   MAKE_SYMMETRICAL_TEST(ForklessStepCarriesForkRidingThePushedSausage) {
-    TestSymmetryHelper level(symmetry, Level(8, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
       "________"
       "________"
       "________"
@@ -226,7 +226,7 @@ TEST_CLASS(OneOffTests) {
   // BEFORE testing for a ladder, so it refused every such press outright -- and the forkless step never carried the hat
   // even when it was reached. Both showed up as 5-1 The Gorge stalling at m27.
   MAKE_SYMMETRICAL_TEST(ForklessWalkCarriesHeadHatWithNoLadder) {
-    TestSymmetryHelper level(symmetry, Level(8, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 6, "arena",
       "________"
       "________"
       "________"
@@ -250,7 +250,7 @@ TEST_CLASS(OneOffTests) {
   // and then fell through to a plain step that walked Stephen the opposite way. Expected state taken from the
   // reference's own replay of 5-9 Drumlin m91.
   MAKE_SYMMETRICAL_TEST(LogRollShovesLooseForkAside) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "__________"
       "__________"
       "__________"
@@ -276,7 +276,7 @@ TEST_CLASS(OneOffTests) {
   // it never counts as "extended": a freely rolling base always throws it two cells clear, and it then falls.
   // Expected state taken from the reference's replay of 5-8 Open Baths, and again on 5-1 The Gorge.
   MAKE_SYMMETRICAL_TEST(RollingBaseFlicksLooseForkTwoCells) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "__________"
       "__________"
       "__________"
@@ -301,7 +301,7 @@ TEST_CLASS(OneOffTests) {
   // underneath while walling off the fork's flight at head height. Taken from the reference's replay of
   // 5-8 Open Baths m16, where a tower ahead eats both the flick and the carry.
   MAKE_SYMMETRICAL_TEST(BlockedFlickLeavesForkOnStephensHead) {
-    TestSymmetryHelper level(symmetry, Level(9, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 7, "arena",
       "_________"
       "_________"
       "____?____"                            // overhang: the base rolls under it, the fork cannot fly through it
@@ -326,7 +326,7 @@ TEST_CLASS(OneOffTests) {
   // is left hanging in place while the whole stack rolls out from under it. Expected state taken from the reference's
   // replay of 5-3 Skeleton m132.
   MAKE_SYMMETRICAL_TEST(CounterRollingBaseLeavesLooseForkBehind) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "__________"
       "__________"
       "__________"
@@ -349,7 +349,7 @@ TEST_CLASS(OneOffTests) {
   // turns (the reference's CanHatTurn covers forks, not just sausages). Level2 left it behind and then dropped it.
   // Expected states taken from the reference's replays of 5-8 Open Baths m17 and 5-3 Skeleton m133.
   MAKE_SYMMETRICAL_TEST(ForkOnHeadRidesAndTurnsWithStephen) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "__________"
       "__________"
       "__________"
@@ -375,7 +375,7 @@ TEST_CLASS(OneOffTests) {
   // The drop itself is confirmed against the reference by a probe demo on 5-8 Open Baths, where a fork left behind at
   // head height falls to the floor.
   MAKE_SYMMETRICAL_TEST(ForkDropsWhenItsBaseSlidesOutFromUnder) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "__________"
       "__________"
       "__________"
@@ -399,7 +399,7 @@ TEST_CLASS(OneOffTests) {
   // 5-8 Open Baths m30 -- from one state the fork rides east, west and south, and is left behind only heading north,
   // into the overhang.
   MAKE_SYMMETRICAL_TEST(ForkOnHeadStaysWhenOverhangBlocksIt) {
-    TestSymmetryHelper level(symmetry, Level(8, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 6, "arena",
       "________"
       "________"
       "___?____"                            // overhang: floor at z=0, solid rock at z=1
@@ -419,7 +419,7 @@ TEST_CLASS(OneOffTests) {
   // A loose fork shunted aside by a rolling log goes TINES-first when it points the way it is shoved: it simply spears
   // whatever sausage it lands in and leaves it standing (5-9 Drumlin m91).
   MAKE_SYMMETRICAL_TEST(ShovedForkSpearsWhatItHitsGoingTinesFirst) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "__________"
       "__________"
       "__________"
@@ -442,7 +442,7 @@ TEST_CLASS(OneOffTests) {
   // it. The reference draws the same line, only testing the onward push when the fork faces the inverse of the motion.
   // Missing it let a rammed sausage stay put where the game rolls it clean off the map and drowns it (5-1 The Gorge).
   MAKE_SYMMETRICAL_TEST(ShovedForkRamsWhatItHitsGoingButtFirst) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "__________"
       "__________"
       "__________"
@@ -465,7 +465,7 @@ TEST_CLASS(OneOffTests) {
   // it before that extra slide (and only re-syncing its height afterwards) left it a cell short (5-1 The Gorge m126,
   // where the oracle's own DIAG gives it away: one roll but a two-cell slide).
   MAKE_SYMMETRICAL_TEST(LodgedForkRidesItsHostsDoubleMove) {
-    TestSymmetryHelper level(symmetry, Level(8, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 7, "arena",
       "________"
       "________"
       "________"
@@ -489,7 +489,7 @@ TEST_CLASS(OneOffTests) {
   // Backing DOWN a ladder carries the sausage on Stephen's head the whole way, exactly as climbing up does: it rides
   // the full drop and the step across. The descent branch refused outright whenever he wore a hat (5-6 Crater m51).
   MAKE_SYMMETRICAL_TEST(LadderDescentCarriesHeadHat) {
-    TestSymmetryHelper level(symmetry, Level(8, 5, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 5, "arena",
       "________"
       "________"
       "__2L____"                             // a tower to stand on, with a ladder down its east face
@@ -510,7 +510,7 @@ TEST_CLASS(OneOffTests) {
   // hand -- and already spearing -- when the recoil drags him straight back off it. The speared sausage comes with him.
   // Running the reconnect after the whole chain instead meant he bounced off empty-handed (5-6 Crater m112).
   MAKE_SYMMETRICAL_TEST(BurnedStepReconnectsForkThenDragsItsSausage) {
-    TestSymmetryHelper level(symmetry, Level(8, 5, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 5, "arena",
       "________"
       "________"
       "________"
@@ -533,7 +533,7 @@ TEST_CLASS(OneOffTests) {
   // its host, and a speared sausage is exempt from the fall, so the roll can leave it hanging over a void it would
   // otherwise drown in. Tracking the fork after gravity drowned it first (5-12 Baby Rock m124).
   MAKE_SYMMETRICAL_TEST(LodgedForkReconnectsMidRollAndHoldsItsHostUp) {
-    TestSymmetryHelper level(symmetry, Level(8, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 6, "arena",
       "________"
       "________"
       "__  ____"                             // void: nothing to catch the sausage once it rolls in
@@ -555,7 +555,7 @@ TEST_CLASS(OneOffTests) {
   // A FORKLESS turn still pivots the sausage on Stephen's head: the hat rides his body, not his fork. The forkless
   // branch of the rotation handler just set his facing and returned, so the hat never swung (5-1 The Gorge m31).
   MAKE_SYMMETRICAL_TEST(ForklessTurnPivotsHeadHat) {
-    TestSymmetryHelper level(symmetry, Level(9, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 7, "arena",
       "_________"
       "_________"
       "_________"
@@ -580,7 +580,7 @@ TEST_CLASS(OneOffTests) {
   // but swings to the new facing. Mapping the fork by end INDEX gets this wrong, because a pivot renormalises the
   // sausage's upper-left invariant -- it has to be mapped by geometry (5-1 The Gorge m31/m32).
   MAKE_SYMMETRICAL_TEST(LodgedForkPivotsWithItsHostHat) {
-    TestSymmetryHelper level(symmetry, Level(9, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 7, "arena",
       "_________"
       "_________"
       "_________"
@@ -604,7 +604,7 @@ TEST_CLASS(OneOffTests) {
   // The reference tests the ladder (TryClimbUp) BEFORE the sausage-underfoot roll inside TryMovePlayer, so the log must
   // NOT roll -- he climbs the ladder and steps off on top instead (5-6 Crater m205).
   MAKE_SYMMETRICAL_TEST(ForklessLadderClimbBeatsLogRoll) {
-    TestSymmetryHelper level(symmetry, Level(8, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
       "________"
       "________"
       "___2____"
@@ -626,7 +626,7 @@ TEST_CLASS(OneOffTests) {
   // A forkless step shoves the thrown fork one cell ahead, but that cell is open void -- the game drops the fork off the
   // map (Fork Lost). The engine must REFUSE rather than rest it on the floor of an empty column (5-6 Crater m190).
   MAKE_SYMMETRICAL_TEST(ForklessStepRefusedWhenShovedForkWouldDrown) {
-    TestSymmetryHelper level(symmetry, Level(7, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(7, 6, "arena",
       "_______"
       "_______"
       "__>_   "                             // (3,2) is solid; (4,2) onward is void
@@ -646,7 +646,7 @@ TEST_CLASS(OneOffTests) {
   // fork.direction == his facing (TryReattachFork), so a turn that swings a crosswise fork into front does NOT
   // reattach it (5-6 Crater m521).
   MAKE_SYMMETRICAL_TEST(ForkNotReattachedWhenFacingCrosswise) {
-    TestSymmetryHelper level(symmetry, Level(7, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(7, 7, "arena",
       "_______"
       "_______"
       "_______"
@@ -668,7 +668,7 @@ TEST_CLASS(OneOffTests) {
   // sausage at the wall height -- while Stephen's body falls on past it. Level2 used to drag the speared sausage rigidly
   // down to the body's level, burying it in the wall (5-6 Crater m40).
   MAKE_SYMMETRICAL_TEST(SpearedLogRollFallDetachesForkOnCaughtSausage) {
-    TestSymmetryHelper level(symmetry, Level(9, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 7, "arena",
       "_________"
       "_________"
       "_________"
@@ -691,7 +691,7 @@ TEST_CLASS(OneOffTests) {
   // stand directly UNDER it: the wall-borne sausage (and the fork stuck in it) stay put -- he does not lift them like a
   // head hat, because they hang from the wall, not from him (5-6 Crater m225, the follow-up to the m40 detach).
   MAKE_SYMMETRICAL_TEST(WalkUnderWallBorneSausageLeavesItAndDetachedFork) {
-    TestSymmetryHelper level(symmetry, Level(7, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(7, 7, "arena",
       "_______"
       "_______"
       "_______"
@@ -714,7 +714,7 @@ TEST_CLASS(OneOffTests) {
   // Speared Stephen backs up, dragging the speared sausage; a hat rests on BOTH the speared sausage and Stephen's head,
   // so both its supports move -- it must ride the full drag (3-4 Cold Trail m552).
   MAKE_SYMMETRICAL_TEST(SpearedBackDragCarriesHeadSpanningHat) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -737,7 +737,7 @@ TEST_CLASS(OneOffTests) {
   // OPPOSITE way. The hat's far end rests on the speared sausage, which rides the fork rigidly -- so the hat is NOT
   // anchored and must ride the roll too, keeping its Rolled face (3-4 Cold Trail m552).
   MAKE_SYMMETRICAL_TEST(LogRollCarriesHatBridgingHeadAndSpearedSausage) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -766,7 +766,7 @@ TEST_CLASS(OneOffTests) {
   // EAST. Without the spear the same press would merely turn him to face west (see LogRoll), leaving the log unrolled --
   // Level2 used to require Stephen to face along the press axis, so it wrongly refused this roll.
   MAKE_SYMMETRICAL_TEST(SpearedLogRollFacingAlongLog) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -793,7 +793,7 @@ TEST_CLASS(OneOffTests) {
   // rebuilding the speared sausage as a rigid single translate, so it tumbled an extra cell and landed one too far east;
   // the fix clears the flag so it moves exactly +1.
   MAKE_SYMMETRICAL_TEST(SpearedHatRidesRollWithoutDoubleMove) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -823,7 +823,7 @@ TEST_CLASS(OneOffTests) {
   // RIGIDLY, keeping its face. Level2 used to roll it because a cross-axis push always flipped the face regardless of a
   // co-moving base beneath it.
   MAKE_SYMMETRICAL_TEST(ForkShoveRiderOnCoMovingBaseNoRoll) {
-    TestSymmetryHelper level(symmetry, Level(10, 9, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 9, "arena",
       "          "
       " ________ "
       " ________ "
@@ -852,7 +852,7 @@ TEST_CLASS(OneOffTests) {
   // CalculateTorsion carries R rigidly (torsion 0): the terrain-anchored end can't rotate, so R only translates east and
   // keeps its face -- even though a raw cross-axis shove (and even a rolling base) would otherwise flip it.
   MAKE_SYMMETRICAL_TEST(RiderOnRollingBaseAndTerrainAnchorNoRoll) {
-    TestSymmetryHelper level(symmetry, Level(10, 9, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 9, "arena",
       "          "
       " ________ "
       " ________ "
@@ -883,7 +883,7 @@ TEST_CLASS(OneOffTests) {
   // used to ignore the wall, shoving the log east onto the grill and cooking it (the dominant 3-14 posdiff class).
   // Ignored: pre-existing spear-path failure, predates the Level2 rework. Still the live 3-14 Cold Frustration class.
   MAKE_SYMMETRICAL_TEST(SpearRecoilBlockedByWallNoDrag) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " ______a_ "                                 // filler log a, well clear of the action
       " ______a_ "
@@ -899,12 +899,12 @@ TEST_CLASS(OneOffTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(SpearedSausageBouncesOffGrill) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _____   A"
-      " _____   A"
-      " >_bb1   C"
-      " _###_   C"
+      " _____   a"
+      " _____   a"
+      " >_bb1   c"
+      " _###_   c"
       " _____    "
       "          "));
     level.AssertPosition(1, 3, Right);
@@ -920,7 +920,7 @@ TEST_CLASS(OneOffTests) {
   // 2c) Staircase roll where the top sausage is carried onto a Wall1 top, then a further push rolls the bottom on
   // while the top STAYS floating on the wall (it now has non-moving support, so it isn't carried).
   MAKE_SYMMETRICAL_TEST(StackedStaircaseRollOntoWall) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " ___1___  "
@@ -948,7 +948,7 @@ TEST_CLASS(OneOffTests) {
   // at (0,2) (blocked, so c stays), sweeping through the corner (0,1) where the top of a west-edge 2-stack sits. The
   // sweep shoves that top sausage west off the map, so the turn is a losing move and must be refused (3-2 Cold Finger m42).
   MAKE_SYMMETRICAL_TEST(HeadHatRotationShovesCornerSausageOffEdge) {
-    TestSymmetryHelper level(symmetry, Level(6, 4, "arena",
+    TestSymmetryHelper level(symmetry, Level3(6, 4, "arena",
       "______"
       "______"
       "3>____"
@@ -962,7 +962,7 @@ TEST_CLASS(OneOffTests) {
   // 2d) Staircase roll where the top sausage's carry is blocked by a Wall2: it's left behind, then drops to the ground
   // once the bottom rolls out from under it (the fork is clear of it, so nothing catches it).
   MAKE_SYMMETRICAL_TEST(StackedStaircaseRollDrop) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -983,7 +983,7 @@ TEST_CLASS(OneOffTests) {
   // 3a) Perpendicular stack (horizontal bottom, vertical top overhanging south). Pushing the bottom east slides it;
   // the top is carried east one cell and rolls (it moves across its own axis). No double-move.
   MAKE_SYMMETRICAL_TEST(StackedPerpendicularPush) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -1009,7 +1009,7 @@ TEST_CLASS(OneOffTests) {
   // 3d) Perpendicular stack, Stephen behind the overhang. Pushing the bottom north rolls it; the vertical top, aligned
   // with the motion and supported by a perpendicular base, DOUBLE-MOVES north by two cells (sliding).
   MAKE_SYMMETRICAL_TEST(StackedPerpendicularDoubleMove) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -1032,7 +1032,7 @@ TEST_CLASS(OneOffTests) {
   // slides, no roll). Exercises DoubleMove's rider carry: a sausage riding a double-mover follows it two cells, not one
   // (3-5 Cold Cliff m217: the top sausage riding the double-moving mid tumbles along with it instead of being stranded).
   MAKE_SYMMETRICAL_TEST(DoubleMoveCarriesStackedRider) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -1054,7 +1054,7 @@ TEST_CLASS(OneOffTests) {
   // north edge, driving it clean off the grid; the following Settle drowns it, so the whole move is refused (3-4 Cold
   // Trail m350: a slid log rams a wall-cornered upright off the west edge -> a loss the engine must not walk into).
   MAKE_SYMMETRICAL_TEST(DoubleMovePushOffEdgeDrownsRefused) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " ___11__  "
       " _______  "
@@ -1078,7 +1078,7 @@ TEST_CLASS(OneOffTests) {
   // ahead (rolling, since the push crosses its long axis) and survives, so the move succeeds with the double-mover
   // filling the vacated cell. Confirms the new push propagates without wrongly refusing when nothing drowns.
   MAKE_SYMMETRICAL_TEST(DoubleMovePushesBlockerOntoWallSucceeds) {
-    TestSymmetryHelper level(symmetry, Level(10, 9, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 9, "arena",
       "          "
       " ___11__  "
       " ___11__  "
@@ -1101,7 +1101,7 @@ TEST_CLASS(OneOffTests) {
   // 3b) Perpendicular stack, Stephen steps UNDER the south overhang as he pushes. His body holding one end cancels the
   // double-move, so the top is carried just one cell (not two).
   MAKE_SYMMETRICAL_TEST(StackedPerpendicularHeld) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -1122,7 +1122,7 @@ TEST_CLASS(OneOffTests) {
   // Staircase roll where the top's carry is wall-blocked, but Stephen's fork ends up directly under it: instead of
   // dropping, the top is caught and held at z=1 on the fork.
   MAKE_SYMMETRICAL_TEST(StackedStaircaseRollForkCatch) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " ___2___  "
@@ -1143,7 +1143,7 @@ TEST_CLASS(OneOffTests) {
   // A 3-high vertical tower. Pushing the bottom east rolls the whole stack east as a unit -- each level is carried by the
   // one beneath it (the carry recurses up the tower), and every sausage rolls across its own long axis.
   MAKE_SYMMETRICAL_TEST(StackedTowerThreeHighRoll) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -1166,7 +1166,7 @@ TEST_CLASS(OneOffTests) {
   // Perpendicular stack whose vertical top would double-move north by two, but the second cell of that slide is a Wall2.
   // The double-move is capped to a single cell rather than refused: the top slides north just one cell.
   MAKE_SYMMETRICAL_TEST(StackedDoubleMoveBlockedByWall) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " ___2___  "
       " _______  "
@@ -1187,7 +1187,7 @@ TEST_CLASS(OneOffTests) {
   // Staircase roll where the carried top's destination is a Wall2 (so it is left behind and drops to z=0), and the cell
   // it lands on is a grill: the dropped top cooks on landing.
   MAKE_SYMMETRICAL_TEST(StackedRollDropOntoGrill) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -1209,7 +1209,7 @@ TEST_CLASS(OneOffTests) {
   // rigidly, and the sausage riding on it inherits that zero torsion -- it rides flat and does NOT roll (a passenger on a
   // fork-held base moves with its support).
   MAKE_SYMMETRICAL_TEST(StackedCarryWhileSpeared) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -1240,7 +1240,7 @@ TEST_CLASS(OneOffTests) {
   // first instead breaks PlanHatCarry, which needs a complete plan to judge its own shove -- the dependency is a cycle,
   // so no static ordering removes the prediction. Deleting it fails this test.
   MAKE_SYMMETRICAL_TEST(SpearedDragHeadHatCoMove) {
-    TestSymmetryHelper level(symmetry, Level(9, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 7, "arena",
       "         "
       " _______ "
       " _______ "
@@ -1266,7 +1266,7 @@ TEST_CLASS(OneOffTests) {
   // cell -- they co-move by the same vector and must NOT ram/roll each other. Without folding the pushed base's riders
   // into the co-moving set (rigidLoad), the near rider's carry would shove (and roll) the far one (3-2 Cold Finger m41).
   MAKE_SYMMETRICAL_TEST(PushedBaseRidersCoMove) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -1291,7 +1291,7 @@ TEST_CLASS(OneOffTests) {
   // TURNS, his body counts as a wall, so the top is held in place even as the turn shoves the base out from under it.
   // (During a STEP his body would only cancel a double-move; only a turn pins the sausage. 3-3 Cold Escarpment move 69.)
   MAKE_SYMMETRICAL_TEST(StackedTopHeldByBodyDuringTurn) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " _______  "
@@ -1314,7 +1314,7 @@ TEST_CLASS(OneOffTests) {
   // the rider does NOT spin with the bridge; it's left in place (3-5 Cold Cliff m330). Contrast SausageDoubleHat, where a
   // squarely-stacked rider whose far end rides the bridge's swinging end pivots as a rigid unit.
   MAKE_SYMMETRICAL_TEST(TurnLeavesRiderOnBridgePivotEnd) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       "          "
       "          "
@@ -1339,7 +1339,7 @@ TEST_CLASS(OneOffTests) {
   // pivot). Both logs quarter-turn together, so the vertical/horizontal split is conserved (here 1H+1V -> 1V+1H). The
   // old collinear guard spun only squarely-stacked riders and wrongly stranded this one, welding it upright forever.
   MAKE_SYMMETRICAL_TEST(TurnSpinsRiderRidingSwingDestination) {
-    TestSymmetryHelper level(symmetry, Level(8, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 7, "arena",
       "________"
       "________"
       "________"
@@ -1363,7 +1363,7 @@ TEST_CLASS(OneOffTests) {
   // and the fork swings away, so the rider loses BOTH supports and drops straight down -- it is NOT carried north with
   // the base (the reference's rotation corner-sweep never carries riders).
   MAKE_SYMMETRICAL_TEST(TurnDropsForkBorneRider) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "__________"
       "___a______"
       "___a______"
@@ -1388,7 +1388,7 @@ TEST_CLASS(OneOffTests) {
   // fork tip at z=1; it is NOT speared/tipped down to the ground. (The old engine wrongly captured it during the
   // fork-dest sweep; Level2 keeps it put.)
   MAKE_SYMMETRICAL_TEST(TurnLeavesForkTipHatPerched) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       "    _    _"
       "    _2   _"
@@ -1412,7 +1412,7 @@ TEST_CLASS(OneOffTests) {
   // east (backs up): b is dragged east to right under a, but a's support (his head) never changed, so a rides east with
   // him rather than being deposited onto the passing base.
   MAKE_SYMMETRICAL_TEST(DragUnderHeadHatKeepsCarrying) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       "         _"
       "         _"
@@ -1436,7 +1436,7 @@ TEST_CLASS(OneOffTests) {
   // check); Level2's PlanHatCarry only checks for a non-moving SAUSAGE below, so it wrongly carries it. Passes on the
   // reference; currently FAILS on Level2, pinning the gap.
   MAKE_SYMMETRICAL_TEST(ForkHatAnchoredOnWall) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _______  "
       " ___1___  "
@@ -1458,7 +1458,7 @@ TEST_CLASS(OneOffTests) {
   // (an unspear). The hat's near end still rests on the base, which stays put, so the hat STAYS. Level2 judged the hat
   // by its far end alone and, finding it cantilevered, wrongly rolled it off the retreating fork.
   MAKE_SYMMETRICAL_TEST(UnspearLeavesForkTipHatOnSpearedBase) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " ________ "
       " ________ "
@@ -1484,7 +1484,7 @@ TEST_CLASS(OneOffTests) {
   // slides out east. Level2's rotation fork-hold refused to hold whenever the rider's OTHER end sat on any moving base,
   // so it wrongly carried Y south with Z. The hold must ignore an other-end base that moves a DIFFERENT way than the carry.
   MAKE_SYMMETRICAL_TEST(TurnForkCatchesRiderWhenOtherBaseMovesAside) {
-    TestSymmetryHelper level(symmetry, Level(10, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 8, "arena",
       "          "
       " ________ "
       " ________ "
@@ -1512,7 +1512,7 @@ TEST_CLASS(OneOffTests) {
   // and rides RIGIDLY, without rolling, even though its far end sits on the rolling Q. Level2's push-chain carry rolled
   // it (it took Q's torsion).
   MAKE_SYMMETRICAL_TEST(SpearDragHeadHatOverPushedSausageRidesRigid) {
-    TestSymmetryHelper level(symmetry, Level(9, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 7, "arena",
       "         "
       " _______ "
       " _______ "
@@ -1538,7 +1538,7 @@ TEST_CLASS(OneOffTests) {
   // keeps the hat home, but the swept sausage is an irreversible loss, so the move must be refused. Level2 only rejected
   // sausages pushed FULLY out of bounds, missing this within-bounds void drown, and wrongly accepted the move.
   MAKE_SYMMETRICAL_TEST(BonkedTurnSweepDrownsSausageOnVoid) {
-    TestSymmetryHelper level(symmetry, Level(10, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 8, "arena",
       "          "
       " ________ "
       " ________ "
@@ -1561,7 +1561,7 @@ TEST_CLASS(OneOffTests) {
   // refuses the move. Merging the sweep's shoves into the committed plan instead diverges from the game on 3-2 Cold
   // Finger and 3-5 Cold Cliff, and no other test catches it.
   MAKE_SYMMETRICAL_TEST(BonkedTurnSweepIsBackedOut) {
-    TestSymmetryHelper level(symmetry, Level(10, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 8, "arena",
       "          "
       " ________ "
       " ________ "
@@ -1584,7 +1584,7 @@ TEST_CLASS(OneOffTests) {
   // so the reconnect takes it back into hand. Mirrors 5-6 Crater, where the oracle gives precisely this result; we used
   // to refuse the move instead, which pruned the branch and hid it from the divergence hunt.
   MAKE_SYMMETRICAL_TEST(ForklessClimbShovesWallBorneSausage) {
-    TestSymmetryHelper level(symmetry, Level(7, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(7, 6, "arena",
       "_______"
       "__2____"                              // (2,1) wall: catches A's north end after the shove
       "__2____"                              // (2,2) wall: sausage A's north end
@@ -1608,7 +1608,7 @@ TEST_CLASS(OneOffTests) {
   // level and catches the front -- so the rider moves a SINGLE cell, not two. Level2 only treated a WALL as a shelf, so
   // it tumbled the rider an extra cell (a spurious double-move).
   MAKE_SYMMETRICAL_TEST(DoubleMoveCaughtByStationarySausageShelf) {
-    TestSymmetryHelper level(symmetry, Level(9, 9, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 9, "arena",
       "         "
       " _______ "
       " _______ "
@@ -1637,12 +1637,12 @@ TEST_CLASS(OneOffTests) {
   // dragged one cell east by the recoil onto the grill column (cooking both ends), and the rider rides east off the
   // fork onto Stephen's head. Stephen ends where he started.
   MAKE_SYMMETRICAL_TEST(RiderCarriedByMovingBaseOffFork) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       " _____    "
       " _____    "
-      " _1_#<   A"
-      " ___#_   A"
+      " _1_#<   a"
+      " ___#_   a"
       " _____    "
       "          ",
       {}, {}, { Sausage{3, 3, 3, 4, 0}, Sausage{3, 3, 4, 3, 1, Sausage::Rolled} }));
@@ -1663,12 +1663,12 @@ TEST_CLASS(OneOffTests) {
   // sausage riding one level higher at the same (x,y). Stephen starts one cell south of the ladder (so his '^' shows in
   // the grid) and steps north onto the base rung into that start pose before climbing.
   MAKE_SYMMETRICAL_TEST(ClimbLadderLiftsRestingSausage) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _____   A"
-      " _2L__   A"
-      " 52L__   B"
-      " __^__   B"
+      " _____   a"
+      " _2L__   a"
+      " 52L__   b"
+      " __^__   b"
       " _____    "
       "          ",
       {}, {}, { Sausage{2, 3, 3, 3, 2} }));
@@ -1685,10 +1685,10 @@ TEST_CLASS(OneOffTests) {
   // pivots to horizontal, and its far end sweeps into a second sausage resting one cell east; the reference shoves that
   // sausage the way the far end is travelling (north), where it rolls off a Wall1 ledge and drops to the ground.
   MAKE_SYMMETRICAL_TEST(HatRotationShovesSausage) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _____   A"
-      " _____   A"
+      " _____   a"
+      " _____   a"
       " _____    "
       " __>_1    "
       " _____    "
@@ -1708,12 +1708,12 @@ TEST_CLASS(OneOffTests) {
   // him (it slides one cell and drops a level, staying on the fork). Level2's descent only carried a *speared* sausage,
   // so the fork-borne one was left to fall straight down instead.
   MAKE_SYMMETRICAL_TEST(DescendLadderCarriesForkSausage) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " __1__   A"
-      " _21__   A"
-      " _11__   B"
-      " _____   B"
+      " __1__   a"
+      " _21__   a"
+      " _11__   b"
+      " _____   b"
       " _____    "
       "          ",
       Stephen{2, 2, 2, Right}, { Ladder{2, 3, 1, Up} },
@@ -1730,12 +1730,12 @@ TEST_CLASS(OneOffTests) {
   // blocked by the Over2Grill overhang (solid at head height, z1) to the NE, so the recoil rolls it one cell west off
   // his head, where it drops to the ground.
   MAKE_SYMMETRICAL_TEST(HatRollsOffDuringGrillBounce) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " ___?_   A"
-      " __>#_   A"
-      " _____   B"
-      " _____   B"
+      " ___?_   a"
+      " __>#_   a"
+      " _____   b"
+      " _____   b"
       " _____    "
       "          ",
       {}, {},
@@ -1754,12 +1754,12 @@ TEST_CLASS(OneOffTests) {
   // column beneath the fork, so the whole move is refused. Level2 used to lower the sausage straight through the wall
   // because the descent only wall-checked the fork, not what it carries.
   MAKE_SYMMETRICAL_TEST(SpearedSausageBlocksLadderDescent) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _2___   A"
-      " 22___   A"
-      " 1____   B"
-      " _____   B"
+      " _2___   a"
+      " 22___   a"
+      " 1____   b"
+      " _____   b"
       " _____    "
       "          ",
       Stephen{1, 2, 2, Right}, { Ladder{1, 3, 1, Up} },
@@ -1774,12 +1774,12 @@ TEST_CLASS(OneOffTests) {
   // Level2 used to pivot it because its "clean hat" test only rejected a far end resting on another sausage, not one
   // resting on wall terrain.
   MAKE_SYMMETRICAL_TEST(WallAnchoredHatDoesNotRotate) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _2___   A"
-      " _1___   A"
-      " _____   B"
-      " _____   B"
+      " _2___   a"
+      " _1___   a"
+      " _____   b"
+      " _____   b"
       " _____    "
       "          ",
       Stephen{2, 2, 1, Left}, {},
@@ -1795,7 +1795,7 @@ TEST_CLASS(OneOffTests) {
   // edge, out over the void. It hangs there, held up by the fork -- Level2 used to refuse the move because its support
   // check dismissed the off-grid cell before noticing the fork beneath the sausage.
   MAKE_SYMMETRICAL_TEST(ForkSausageHangsOffEdge) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       "      ___1"
       "      ___1"
@@ -1819,12 +1819,12 @@ TEST_CLASS(OneOffTests) {
   // Cold Cliff m62; corroborated by 21598 real Foul Fen rolls, none of which roll a co-mover-supported sausage. An
   // earlier version of this test asserted a Rolled flag, which was a mis-strip of the real head+wall bridge geometry.)
   MAKE_SYMMETRICAL_TEST(ClimbLadderCarriesBridgeSausageRigidly) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _____   A"
-      " _21__   A"
-      " _11__   B"
-      " _____   B"
+      " _____   a"
+      " _21__   a"
+      " _11__   b"
+      " _____   b"
       " _____    "
       "          ",
       Stephen{2, 3, 1, Right}, { Ladder{2, 3, 1, Up} },
@@ -1842,7 +1842,7 @@ TEST_CLASS(OneOffTests) {
   // own axis anyway), but the rider is carried across its long axis, so it ROLLS. Level2 used to translate the whole
   // head-hat stack rigidly (rollMask covered only the fork stack), leaving the rider's Rolled flag unset.
   MAKE_SYMMETRICAL_TEST(ClimbLadderRollsHeadHatRider) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       "          "
       "  2       "
@@ -1868,7 +1868,7 @@ TEST_CLASS(OneOffTests) {
   // because it now rests on the wall. Level2 used to keep the hat in its carried set for every rung, ramming its west
   // end into the Wall2 column at head height, and so refused the whole descent.
   MAKE_SYMMETRICAL_TEST(DescendLadderDepositsHatOnWall) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       "       AA "
       "          "
@@ -1891,10 +1891,10 @@ TEST_CLASS(OneOffTests) {
   // flat with zero torsion and does NOT roll either (3-5 Cold Cliff m348, measured against the game: a cantilevered
   // rider on a head+fork bridge slides with it). The whole tower is one rigid co-moving unit.
   MAKE_SYMMETRICAL_TEST(HatRiderRidesFlatOnRigidBridge) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _____   A"
-      " _____   A"
+      " _____   a"
+      " _____   a"
       " _____    "
       " _____    "
       " _____    "
@@ -1916,7 +1916,7 @@ TEST_CLASS(OneOffTests) {
   // pulling the speared sausage back with him -- but the shoved neighbour STAYS where the lunge pushed it (rolled and
   // branded on the grill). Level2 used to discard the whole lunge on the bounce, so the neighbour never moved.
   MAKE_SYMMETRICAL_TEST(SpearedBounceStillShovesNeighbor) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       "   a    BB"
       "   a<     "
@@ -1942,7 +1942,7 @@ TEST_CLASS(OneOffTests) {
   // the sausage stayed frozen; the reference completes the step + bounce and shoves it.
   // Ignored: pre-existing spear-path failure, predates the Level2 rework.
   MAKE_SYMMETRICAL_TEST(UnspearBounceShovesSausage) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "    AA BB "
       " ________ "
       " ___1c___ "
@@ -1961,7 +1961,7 @@ TEST_CLASS(OneOffTests) {
   // that cell -- so its near end is propped on a support that does not move and it stays behind with it. This is the
   // one configuration the unspear's fork-tip carry can ever see, which is why the carry never fires.
   MAKE_SYMMETRICAL_TEST(UnspearLeavesForkHatOnTheFreedBase) {
-    TestSymmetryHelper level(symmetry, Level(8, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 6, "arena",
       "________"
       "________"
       "________"
@@ -1985,7 +1985,7 @@ TEST_CLASS(OneOffTests) {
   // body slides under it, it comes to rest on his head. Level2 used to ignore the blocked shove and carry the hat
   // anyway, landing it squarely on top of the stack (two sausages in the same cells -- an impossible overlap).
   MAKE_SYMMETRICAL_TEST(ForkHatLeftBehindWhenBlocked) {
-    TestSymmetryHelper level(symmetry, Level(8, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 6, "arena",
       "        "
       " ____   "
       "3____   "
@@ -2008,7 +2008,7 @@ TEST_CLASS(OneOffTests) {
   // head hat must ride with him too. Level2's speared-motion path dragged the base but forgot the head hat, leaving it
   // floating a cell behind.
   MAKE_SYMMETRICAL_TEST(SpearedBackstepCarriesHeadHat) {
-    TestSymmetryHelper level(symmetry, Level(9, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 8, "arena",
       "         "
       "         "
       "  ____   "
@@ -2032,7 +2032,7 @@ TEST_CLASS(OneOffTests) {
   // sausage balances on his fork-tip a level above. The fork-hat must ride the roll with the fork. Level2's log-roll
   // carried a head hat but not a fork-hat, so the balanced sausage was left floating where it started.
   MAKE_SYMMETRICAL_TEST(LogRollCarriesForkHat) {
-    TestSymmetryHelper level(symmetry, Level(8, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 6, "arena",
       "        "
       "        "
       "  _____ "
@@ -2055,7 +2055,7 @@ TEST_CLASS(OneOffTests) {
   // sausage under the far end as an anchor -- contradicting its own comment and every other carry in the engine -- and
   // left the hat behind, where it landed on Stephen's head as his body slid under it.
   MAKE_SYMMETRICAL_TEST(LogRollCarriesForkHatOverMovingSupport) {
-    TestSymmetryHelper level(symmetry, Level(8, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 6, "arena",
       "        "
       "        "
       "  _____ "
@@ -2079,7 +2079,7 @@ TEST_CLASS(OneOffTests) {
   // PlanHatCarry, MovingLoad). The log-roll used to translate the whole CarriedMask tower regardless, dragging the
   // anchored rider off its wall.
   MAKE_SYMMETRICAL_TEST(LogRollHeadHatLeavesAnchoredRider) {
-    TestSymmetryHelper level(symmetry, Level(9, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 8, "arena",
       "_________"
       "_________"
       "_________"
@@ -2104,7 +2104,7 @@ TEST_CLASS(OneOffTests) {
   // does; the shoved sausage is left over open space and drops. The log-roll used to translate the hat without
   // consulting the cell it landed in, producing a two-in-one-cell overlap that refused the whole move.
   MAKE_SYMMETRICAL_TEST(LogRollHeadHatShovesSausageInItsPath) {
-    TestSymmetryHelper level(symmetry, Level(9, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 8, "arena",
       "_________"
       "_________"
       "_________"
@@ -2129,7 +2129,7 @@ TEST_CLASS(OneOffTests) {
   // NON-MOVING support and stays behind too -- the same near-end rule HandleSpearedMotion's unspear already applies.
   // The log-roll judged only the hat's FAR end, so it rode the fork away off a support that never moved.
   MAKE_SYMMETRICAL_TEST(LogRollForkHatAnchoredOnUnspearedBase) {
-    TestSymmetryHelper level(symmetry, Level(9, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 8, "arena",
       "_________"
       "_________"
       "_________"
@@ -2154,7 +2154,7 @@ TEST_CLASS(OneOffTests) {
   // with the fork; sliding along the (horizontal) axis, nothing rolls. Level2's log-roll used to translate only the
   // single fork-hat, orphaning the rider stacked on it.
   MAKE_SYMMETRICAL_TEST(LogRollCarriesForkHatRider) {
-    TestSymmetryHelper level(symmetry, Level(8, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 6, "arena",
       "        "
       "        "
       "  _____ "
@@ -2177,7 +2177,7 @@ TEST_CLASS(OneOffTests) {
   // stands on rolls; anything supported by his head or fork translates RIGIDLY. So the vertical fork-hat, though carried
   // across its long axis, does NOT roll -- it just slides one cell with the fork. (3-8 Cold Head / 5-9 Drumlin m530.)
   MAKE_SYMMETRICAL_TEST(LogRollForkHatRidesRigidAcrossAxis) {
-    TestSymmetryHelper level(symmetry, Level(8, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 6, "arena",
       "        "
       "        "
       "  _____ "
@@ -2198,7 +2198,7 @@ TEST_CLASS(OneOffTests) {
   // rigidly (fork-borne, no roll), the rider stacked on it is also fork-supported (transitively) and translates rigidly
   // too -- one cell, no double-move. (Confirms the corrected 5-9 Drumlin rule for a stacked fork-hat rider.)
   MAKE_SYMMETRICAL_TEST(LogRollForkHatRiderRidesRigid) {
-    TestSymmetryHelper level(symmetry, Level(9, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 6, "arena",
       "         "
       "         "
       "  ______ "
@@ -2222,7 +2222,7 @@ TEST_CLASS(OneOffTests) {
   // Wall2, which it can't enter, so the reference refuses the whole move. Level2 used to leave the speared sausage
   // behind against the wall (as if it were a loose rider) and complete the climb, reaching a state the game can't.
   MAKE_SYMMETRICAL_TEST(SpearedClimbRefusedWhenBaseHitsWall) {
-    TestSymmetryHelper level(symmetry, Level(8, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 6, "arena",
       "  2 1   "
       "  ___   "
       "  ___   "
@@ -2243,7 +2243,7 @@ TEST_CLASS(OneOffTests) {
   // (cantilevered on a Wall1). The carry must PROPAGATE as a push: the neighbour is shoved east and, now over open
   // ground, falls a level. Level2 used to let the carried rider overlap the neighbour instead of shoving it.
   MAKE_SYMMETRICAL_TEST(CarriedRiderShovesNeighbor) {
-    TestSymmetryHelper level(symmetry, Level(10, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 6, "arena",
       "          "
       "   _______"
       "   _______"
@@ -2267,7 +2267,7 @@ TEST_CLASS(OneOffTests) {
   // (presses east). The fork pulls the speared sausage east along with him; it rams a horizontal neighbour, which must
   // be shoved east too. This isolates the backward-drag push-propagation (no grill/bounce).
   MAKE_SYMMETRICAL_TEST(SpearedBackDragShovesNeighbor) {
-    TestSymmetryHelper level(symmetry, Level(9, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 7, "arena",
       "         "
       "         "
       "         "
@@ -2291,7 +2291,7 @@ TEST_CLASS(OneOffTests) {
   // straight back east, and on the recoil his fork drags the speared sausage east into a horizontal neighbour, which
   // must be shoved east too. Reproduces the neighbour-shove specifically in the grill-bounce recoil path.
   MAKE_SYMMETRICAL_TEST(GrillBounceDragShovesNeighbor) {
-    TestSymmetryHelper level(symmetry, Level(9, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 7, "arena",
       "         "
       "         "
       "         "
@@ -2318,7 +2318,7 @@ TEST_CLASS(OneOffTests) {
   // and it stays put, only rising with the climb. Level2 used to translate the whole carried stack rigidly with no wall
   // check, shoving the rider into the Wall5 column.
   MAKE_SYMMETRICAL_TEST(LadderStepOffRiderWallBlocked) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       "          "
       "          "
@@ -2342,12 +2342,12 @@ TEST_CLASS(OneOffTests) {
   // a done face back onto the fire would burn it, so the whole descent is refused. Level2 used to never cook the
   // carried sausage during a descent, and so accepted the burning move.
   MAKE_SYMMETRICAL_TEST(SpearedDescentOntoGrillBurns) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
       "          "
       "          "
-      "    ##__ A"
-      "    ##   A"
+      "    ##__ a"
+      "    ##   a"
       "      R1  "
       "          ",
       Stephen{7, 5, 1, Up}, {},
@@ -2361,7 +2361,7 @@ TEST_CLASS(OneOffTests) {
   // axis, log-rolling it and riding it one cell; a sausage resting on his head rides rigidly with him. Level2 used to
   // carry nothing on his head during a log roll, orphaning the head hat in place.
   MAKE_SYMMETRICAL_TEST(LogRollCarriesHeadHat) {
-    TestSymmetryHelper level(symmetry, Level(11, 9, "arena",
+    TestSymmetryHelper level(symmetry, Level3(11, 9, "arena",
       "___________"
       "___________"
       "___________"
@@ -2384,7 +2384,7 @@ TEST_CLASS(OneOffTests) {
   // hatStack), so the rider on top must ride too. Level2's log-roll used to translate only the single head-hat sausage,
   // orphaning any rider stacked on it a cell behind (and now floating).
   MAKE_SYMMETRICAL_TEST(LogRollCarriesHeadHatRider) {
-    TestSymmetryHelper level(symmetry, Level(11, 9, "arena",
+    TestSymmetryHelper level(symmetry, Level3(11, 9, "arena",
       "___________"
       "___________"
       "___________"
@@ -2410,7 +2410,7 @@ TEST_CLASS(OneOffTests) {
   // double-move against Stephen's POST-step pose: since he steps under the rider's end, it wrongly looked "held" and
   // Level2 carried the rider only one cell (still elevated). The reference tests his PRE-step pose, so it tumbles.
   MAKE_SYMMETRICAL_TEST(RolledBaseDoubleMovesRider) {
-    TestSymmetryHelper level(symmetry, Level(13, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(13, 8, "arena",
       "aa___________"
       "_____________"
       "_____________"
@@ -2433,7 +2433,7 @@ TEST_CLASS(OneOffTests) {
   // the aligned rider still DOUBLE-MOVES two cells (and drops to the floor). Level2 must not confuse this one-step drop
   // with a base that plummets away.
   MAKE_SYMMETRICAL_TEST(RolledBaseSteppingDownStillDoubleMoves) {
-    TestSymmetryHelper level(symmetry, Level(13, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(13, 8, "arena",
       "aa___________"
       "_____________"
       "_____________"
@@ -2456,7 +2456,7 @@ TEST_CLASS(OneOffTests) {
   // before it can flick it, so the aligned rider is carried just ONE cell (then drops a level). Level2's double-move
   // detector only checked that the base ROLLED, not how far it fell, so it tumbled the rider an extra cell.
   MAKE_SYMMETRICAL_TEST(RolledBasePlummetingCancelsDoubleMove) {
-    TestSymmetryHelper level(symmetry, Level(13, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(13, 8, "arena",
       "aa___________"
       "_____________"
       "_____________"
@@ -2479,7 +2479,7 @@ TEST_CLASS(OneOffTests) {
   // the third sausage; the speared rider rides rigidly one cell with Stephen. Level2 used to move the rider TWICE --
   // once as a chain rider (which also rolled it) and once as the speared sausage -- landing it a cell too far, rolled.
   MAKE_SYMMETRICAL_TEST(SpearedRiderOnRolledChain) {
-    TestSymmetryHelper level(symmetry, Level(12, 6, "arena",
+    TestSymmetryHelper level(symmetry, Level3(12, 6, "arena",
       "____________"
       "____________"
       "____________"
@@ -2501,7 +2501,7 @@ TEST_CLASS(OneOffTests) {
   // at a fixed speed, so the rider (its other end hanging over the floor) moves at that same speed and keeps its face,
   // matching the game's zero-torsion result. Level2 used to roll it, tumbling it to the wrong final position.
   MAKE_SYMMETRICAL_TEST(SpearedClimbCarriesRiderRigid) {
-    TestSymmetryHelper level(symmetry, Level(10, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 8, "arena",
       "__________"
       "__________"
       "__________"
@@ -2524,7 +2524,7 @@ TEST_CLASS(OneOffTests) {
   // rider was orphaned a level up (left floating at z=2); the fix drops it. Climb east onto the wall then descend back
   // west is a clean no-op -- the rider returns to z=1, never floating.
   MAKE_SYMMETRICAL_TEST(DescendLadderLowersRiderNoFloat) {
-    TestSymmetryHelper level(symmetry, Level(10, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 8, "arena",
       "__________"
       "__________"
       "__________"
@@ -2551,7 +2551,7 @@ TEST_CLASS(OneOffTests) {
   // it: 'b' double-rolls south off the cliff and drops to the ground. It would only stay put if it were north of 'a'
   // (its south end over the fork, tumbling INTO it). Both engines used to hold 'b' still via the trailing-end fork.
   MAKE_SYMMETRICAL_TEST(RotationDoubleRollsUnsupportedRider) {
-    TestSymmetryHelper level(symmetry, Level(8, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
       "2222    "
       "2222    "
       "2222    "
@@ -2578,7 +2578,7 @@ TEST_CLASS(OneOffTests) {
   // (NO roll) even though its far end sat on the moving mid; and the mid rides the log but the hat sitting directly
   // ABOVE it cancels its double-move, so it shifts only ONE cell (a wall above would do the same).
   MAKE_SYMMETRICAL_TEST(LogRollHeadHatOverMovingMid) {
-    TestSymmetryHelper level(symmetry, Level(9, 8, "arena",
+    TestSymmetryHelper level(symmetry, Level3(9, 8, "arena",
       "_________"
       "_________"
       "_________"
@@ -2603,14 +2603,14 @@ TEST_CLASS(OneOffTests) {
 
 TEST_CLASS(LogicTests) {
   MAKE_SYMMETRICAL_TEST(BasicLocomotion) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _____   A"
-      " _____   A"
-      " >____   B"
-      " _____   B"
-      " _____   C"
-      "         C"));
+      " _____   a"
+      " _____   a"
+      " >____   b"
+      " _____   b"
+      " _____   c"
+      "         c"));
 
     level.AssertPosition(1, 3, Right);
 
@@ -2685,14 +2685,14 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(SingleGrill) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _____   A"
-      " _____   A"
-      " >_#__   B"
-      " _____   B"
-      " _____   C"
-      "         C"));
+      " _____   a"
+      " _____   a"
+      " >_#__   b"
+      " _____   b"
+      " _____   c"
+      "         c"));
 
     level.AssertPosition(1, 3, Right);
 
@@ -2743,12 +2743,12 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(SingleSausage) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _____   A"
-      " _____   A"
-      " >_bb_   C"
-      " _____   C"
+      " _____   a"
+      " _____   a"
+      " >_bb_   c"
+      " _____   c"
       " _____    "
       "          "));
 
@@ -2897,14 +2897,14 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(SingleWall) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _____   A"
-      " _____   A"
-      " >_1__   B"
-      " _____   B"
-      " _____   C"
-      "         C"));
+      " _____   a"
+      " _____   a"
+      " >_1__   b"
+      " _____   b"
+      " _____   c"
+      "         c"));
     level.AssertPosition(1, 3, Right);
 
     // Walking forward into the wall is rejected -- the fork can't enter the wall cell ahead.
@@ -2945,12 +2945,12 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(SingleSausageAndWall) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _____   A"
-      " ___1_   A"
-      " >_bb_   C"
-      " _____   C"
+      " _____   a"
+      " ___1_   a"
+      " >_bb_   c"
+      " _____   c"
       " _____    "
       "          "));
     // Walks a single sausage all the way around the arena -- testing slides, rolls, every edge, and
@@ -3186,12 +3186,12 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(SingleSausageAndGrill) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _____   A"
-      " __bb_   A"
-      " >_#__   C"
-      " _____   C"
+      " _____   a"
+      " __bb_   a"
+      " >_#__   c"
+      " _____   c"
       " _____    "
       "          "));
     level.AssertPosition(1, 3, Right);
@@ -3252,12 +3252,12 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(SingleSausageAndGrillAndWall) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " ______  A"
-      " ______  A"
-      " >_#___  B"
-      " __c11_  B"
+      " ______  a"
+      " ______  a"
+      " >_#___  b"
+      " __c11_  b"
       " __c___   "
       "          "));
     level.AssertPosition(1, 3, Right);
@@ -3438,10 +3438,10 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(TwoSausages) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______ A"
-      " _______ A"
+      " _______ a"
+      " _______ a"
       " >__bb__  "
       " ___cc__  "
       " _______  "
@@ -3537,10 +3537,10 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(TwoSausagesAndWall) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______ A"
-      " _______ A"
+      " _______ a"
+      " _______ a"
       " >_bc_1_  "
       " __bc___  "
       " _______  "
@@ -3691,10 +3691,10 @@ TEST_CLASS(LogicTests) {
 
   // Ignored: pre-existing spear-path failure, predates the Level2 rework.
   MAKE_SYMMETRICAL_TEST(TwoSausagesAndWallSpear) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______ A"
-      " _______ A"
+      " _______ a"
+      " _______ a"
       " >_bc1__  "
       " __bc___  "
       " _______  "
@@ -3829,12 +3829,12 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(LogRoll) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _D___   A"
-      " 11bb_   A"
-      " >____   C"
-      " ____1   C"
+      " _D___   a"
+      " 11bb_   a"
+      " >____   c"
+      " ____1   c"
       " ___R1    "
       "          "));
     level.AssertPosition(1, 3, Right);
@@ -3916,12 +3916,12 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(CarrySausageUpLadder) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
     "          "
-    " __a____ B"
-    " __a111_ B"
-    " >__121_ C"
-    " ___111_ C"
+    " __a____ b"
+    " __a111_ b"
+    " >__121_ c"
+    " ___111_ c"
     " ____U__  "
     "          "));
     level.AssertPosition(1, 3, Right);
@@ -3980,10 +3980,10 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(ParallelSausages) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______ A"
-      " _______ A"
+      " _______ a"
+      " _______ a"
       " >_bb___  "
       " __1____  "
       " __U____  "
@@ -4114,11 +4114,11 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(SausageHat) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
-      "         A"
-      " _______ A"
-      " _______ B"
-      " >__?2__ B"
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
+      "         a"
+      " _______ a"
+      " _______ b"
+      " >__?2__ b"
       " _______  "
       " _______  "
       "          ",
@@ -4175,9 +4175,9 @@ TEST_CLASS(LogicTests) {
   }
 
   MAKE_SYMMETRICAL_TEST(SausageDoubleHat) {
-    TestSymmetryHelper level(symmetry, Level(10, 7, "arena",
-      "         A"
-      " _______ A"
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
+      "         a"
+      " _______ a"
       " _______  "
       " >__?2__  "
       " _______  "
