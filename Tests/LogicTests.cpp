@@ -716,8 +716,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(SpearedBackDragCarriesHeadSpanningHat) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " _______  "
+      " _______ _"
+      " _______ _"
       " _______  "
       " __^____  "
       " _______  "
@@ -768,8 +768,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(SpearedLogRollFacingAlongLog) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " _______  "
+      " _______ _"
+      " _______ _"
       " _______  "
       " _______  "
       " _______  "
@@ -795,8 +795,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(SpearedHatRidesRollWithoutDoubleMove) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " _______  "
+      " _______ _"
+      " _______ _"
       " _______  "
       " _______  "
       " _______  "
@@ -922,8 +922,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(StackedStaircaseRollOntoWall) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " ___1___  "
+      " _______ _"
+      " ___1___ _"
       " >______  "
       " _______  "
       " _______  "
@@ -964,8 +964,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(StackedStaircaseRollDrop) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " _______  "
+      " _______ _"
+      " _______ _"
       " >______  "
       " _______  "
       " ___2___  "
@@ -985,8 +985,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(StackedPerpendicularPush) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " _______  "
+      " _______ _"
+      " _______ _"
       " >______  "
       " _______  "
       " _______  "
@@ -1011,8 +1011,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(StackedPerpendicularDoubleMove) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " _______  "
+      " _______ _"
+      " _______ _"
       " _______  "
       " _______  "
       " __^____  "
@@ -1103,8 +1103,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(StackedPerpendicularHeld) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " _______  "
+      " _______ _"
+      " _______ _"
       " _______  "
       " _______  "
       " ___^___  "
@@ -1124,8 +1124,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(StackedStaircaseRollForkCatch) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " ___2___  "
+      " _______ _"
+      " ___2___ _"
       " >______  "
       " _______  "
       " _______  "
@@ -1168,8 +1168,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(StackedDoubleMoveBlockedByWall) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " ___2___  "
-      " _______  "
+      " ___2___ _"
+      " _______ _"
       " _______  "
       " _______  "
       " __^____  "
@@ -1189,8 +1189,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(StackedRollDropOntoGrill) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " _______  "
+      " _______ _"
+      " _______ _"
       " >______  "
       " _______  "
       " __#2___  "
@@ -1211,8 +1211,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(StackedCarryWhileSpeared) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " _______  "
+      " _______ _"
+      " _______ _"
       " >___1__  "
       " _______  "
       " _______  "
@@ -1293,8 +1293,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(StackedTopHeldByBodyDuringTurn) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " _______  "
+      " _______ _"
+      " _______ _"
       " _______  "
       " ____>__  "
       " _______  "
@@ -1316,8 +1316,8 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(TurnLeavesRiderOnBridgePivotEnd) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      "          "
-      "          "
+      "         _"
+      "         _"
       "  _       "
       "          "
       "          "
@@ -1438,11 +1438,11 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(ForkHatAnchoredOnWall) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      " _______  "
-      " ___1___  "
+      " _______ _"
+      " ___1___ _"
       " __>____  "
-      " _______  "
-      " _______  "
+      " _______ _"
+      " _______ _"
       "          ",
       {}, {}, { Sausage{4, 2, 4, 3, 1}, Sausage{9, 1, 9, 2, 0}, Sausage{9, 4, 9, 5, 0} }));
     level.AssertPosition(3, 3, Right);
@@ -1594,7 +1594,7 @@ TEST_CLASS(OneOffTests) {
       Stephen{2, 4, 1, Up}, {},
       { Sausage{2, 2, 2, 3, 2},              // A: rests across the (2,2)/(2,3) wall tops
         Sausage{2, 4, 2, 5, 0},              // B: Stephen stands on its (2,4) end
-        Sausage{6, 6, 6, 6, 0} }));          // parked filler
+        Sausage{6, 5, 6, 5, 0} }));          // parked filler
     level.SetDetachedFork(2, 3, 2, Up);       // fork lodged in A's (2,3) end -- the cell Stephen climbs off onto
     level.AssertBodyAt(2, 4, 1, Up);
     level.AssertMoveSucceeds(Up);
@@ -1801,7 +1801,7 @@ TEST_CLASS(OneOffTests) {
       "      ___1"
       "      __11"
       "      ____"
-      " AABB     "
+      " aabb     "
       "          ",
       Stephen{8, 3, 1, Right}, {},
       { Sausage{9, 2, 9, 3, 2} }));
@@ -1870,11 +1870,11 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(DescendLadderDepositsHatOnWall) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      "       AA "
+      "       aa "
       "          "
       " 22L      "
       "          "
-      "       BB "
+      "       bb "
       "          ",
       Stephen{2, 3, 2, Up}, {},
       { Sausage{1, 3, 2, 3, 3} }));
@@ -1918,7 +1918,7 @@ TEST_CLASS(OneOffTests) {
   MAKE_SYMMETRICAL_TEST(SpearedBounceStillShovesNeighbor) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "          "
-      "   a    BB"
+      "   a    bb"
       "   a<     "
       "    #     "
       "    #     "
@@ -1943,7 +1943,7 @@ TEST_CLASS(OneOffTests) {
   // Ignored: pre-existing spear-path failure, predates the Level2 rework.
   MAKE_SYMMETRICAL_TEST(UnspearBounceShovesSausage) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
-      "    AA BB "
+      "    aa bb "
       " ________ "
       " ___1c___ "
       " __#>c___ "
@@ -2322,7 +2322,7 @@ TEST_CLASS(OneOffTests) {
       "          "
       "          "
       "          "
-      "        AA"
+      "        aa"
       "222L      "
       "252L      "
       "222_      ",

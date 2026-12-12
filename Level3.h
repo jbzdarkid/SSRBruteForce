@@ -37,14 +37,12 @@ private:
         }
         inline void AddFork() { moveFork = true; }
         inline void AddStephen() { moveStephen = true; }
-        bool Adopt(const PlannedMove& other) {
-            if (dir != other.dir) return false;
+        void Adopt(const PlannedMove& other) {
+            assert(dir == other.dir);
             sausagesToMove |= other.sausagesToMove;
             sausagesToRoll |= other.sausagesToRoll;
             moveFork = moveFork || other.moveFork;
             moveStephen = moveStephen || other.moveStephen;
-
-            return true;
         }
 
         Direction dir = Direction::None;
@@ -74,4 +72,5 @@ private:
 
     // should go in leveldata maybe. 'bool' functions feel very level-coded.
     [[nodiscard]] bool CookSausage(Sausage& sausage) const;
+    [[nodiscard]] bool GrabFork();
 };

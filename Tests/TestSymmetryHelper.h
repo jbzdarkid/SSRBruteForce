@@ -150,13 +150,44 @@ public:
     _level.SetState(_level.GetState());
   }
 
+  // DEBUG LOGGING: dump the full engine state (physical frame) so each move can be traced.
+  void LogState(const char* label) {
+    printf("%s:\n", label);
+    _level.Print();
+    // printf/Print() output is not captured by the native test adapter, so also log a one-line summary.
+    static const char* const DIRS[] = { "None", "Up", "Left", "Jump", "Crouch", "Right", "Down" };
+    const Stephen& s = _level._stephen;
+    char buf[512];
+    int n = snprintf(buf, sizeof(buf), "  %s: stephen (%d,%d,%d) %s fork (%d,%d,%d) %s |", label,
+      s.x, s.y, s.z, DIRS[s.dir], s.forkX, s.forkY, s.forkZ, DIRS[s.forkDir]);
+    for (const Sausage& sa : _level._sausages)
+      n += snprintf(buf + n, sizeof(buf) - n, " [(%d,%d)-(%d,%d) z%d f%d]", sa.x1, sa.y1, sa.x2, sa.y2, sa.z, sa.flags);
+    snprintf(buf + n, sizeof(buf) - n, "\n");
+    Logger::WriteMessage(buf);
+  }
+
+  void LogMove(Direction dir, bool result) {
+    static const char* const DIRS[] = { "None", "Up", "Left", "Jump", "Crouch", "Right", "Down" };
+    char buf[96];
+    snprintf(buf, sizeof(buf), "Move %s (physical %s) -> %s\n", DIRS[dir], DIRS[_sym(dir)], result ? "true" : "false");
+    Logger::WriteMessage(buf);
+  }
+
   void AssertMoveSucceeds(Direction dir) {
-    Assert::IsTrue(_level.Move(_sym(dir)));
+    LogState("before");
+    bool result = _level.Move(_sym(dir));
+    LogMove(dir, result);
+    LogState("after ");
+    Assert::IsTrue(result);
   }
     
   void AssertMoveFails(Direction dir) {
     State before = _level.GetState();
-    Assert::IsFalse(_level.Move(_sym(dir)));
+    LogState("before");
+    bool result = _level.Move(_sym(dir));
+    LogMove(dir, result);
+    LogState("after ");
+    Assert::IsFalse(result);
     _level.SetState(before);
   }
 
