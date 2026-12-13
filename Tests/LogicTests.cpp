@@ -245,10 +245,7 @@ TEST_CLASS(OneOffTests) {
     level.AssertForkAt(4, 5, 0, Left);       // the thrown fork stayed exactly where it was
   }
 
-  // A rolling log SHOVES a loose fork out of its path -- the fork is a world entity, not terrain -- and the fork can
-  // come to rest lodged inside whatever sausage it lands in. Level2 treated it as a solid blocker, refused the roll,
-  // and then fell through to a plain step that walked Stephen the opposite way. Expected state taken from the
-  // reference's own replay of 5-9 Drumlin m91.
+  // A rolling log shoves a loose fork out of its path; the fork pushes a movable sausage rather than spearing it.
   MAKE_SYMMETRICAL_TEST(LogRollShovesLooseForkAside) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "__________"
@@ -260,15 +257,15 @@ TEST_CLASS(OneOffTests) {
       "__________",
       Stephen{7, 3, 1, Left}, {},
       { Sausage{7, 2, 7, 3, 0},              // the log Stephen is standing on (vertical)
-        Sausage{5, 2, 5, 3, 0},              // parked sausage the shoved fork ends up inside
+        Sausage{5, 2, 5, 3, 0},              // movable sausage in the shoved fork's path
         Sausage{0, 6, 1, 6, 0} }));          // parked filler
     level.SetDetachedFork(6, 3, 0, Left);    // lying in the log's roll path
     level.AssertBodyAt(7, 3, 1, Left);
     level.AssertMoveSucceeds(Right);                      // press east -> the log rolls WEST, Stephen rides it
     level.AssertBodyAt(6, 3, 1, Left);
     level.AssertSausage({6, 2, 6, 3, 0, Sausage::Rolled}); // the log rolled one cell west
-    level.AssertSausage({5, 2, 5, 3, 0, Sausage::None});   // the parked sausage never moved
-    level.AssertForkAt(5, 3, 0, Left);                     // shoved west, ending up lodged in that sausage
+    level.AssertSausage({4, 2, 4, 3, 0, Sausage::Rolled}); // the fork pushed the other sausage west too
+    level.AssertForkAt(5, 3, 0, Left);                     // the fork took the cell it cleared
   }
 
   // A base that ROLLS does not merely carry a loose fork -- it FLICKS it. The reference hands a passive rider the
@@ -416,9 +413,8 @@ TEST_CLASS(OneOffTests) {
     level.AssertForkAt(3, 3, 0, Left);      // no room at head height -> left behind, then dropped to the floor
   }
 
-  // A loose fork shunted aside by a rolling log goes TINES-first when it points the way it is shoved: it simply spears
-  // whatever sausage it lands in and leaves it standing (5-9 Drumlin m91).
-  MAKE_SYMMETRICAL_TEST(ShovedForkSpearsWhatItHitsGoingTinesFirst) {
+  // A tines-first shove pushes a movable sausage; spearing only occurs when that push is blocked.
+  MAKE_SYMMETRICAL_TEST(ShovedForkPushesWhatItHitsGoingTinesFirst) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "__________"
       "__________"
@@ -434,13 +430,32 @@ TEST_CLASS(OneOffTests) {
     level.SetDetachedFork(5, 3, 0, Left);    // lying in the log's path, pointing the way the shove goes
     level.AssertMoveSucceeds(Left);                        // roll the log west, shunting the fork ahead of it
     level.AssertSausage({5, 2, 5, 3, 0, Sausage::Rolled}); // the log rolled one cell west
-    level.AssertSausage({4, 3, 4, 4, 0, Sausage::None});   // the parked sausage never budged -- it was speared, not rammed
-    level.AssertForkAt(4, 3, 0, Left);                     // the fork ended up lodged inside it
+    level.AssertSausage({3, 3, 3, 4, 0, Sausage::Rolled}); // the target was free to move, so the fork pushed it west
+    level.AssertForkAt(4, 3, 0, Left);                     // the fork took the cell it cleared
   }
 
-  // ...but shunted BUTT-first -- pointing back against the shove -- it rams instead, and rolls that sausage along with
-  // it. The reference draws the same line, only testing the onward push when the fork faces the inverse of the motion.
-  // Missing it let a rammed sausage stay put where the game rolls it clean off the map and drowns it (5-1 The Gorge).
+  MAKE_SYMMETRICAL_TEST(ShovedForkSpearsBlockedSausageGoingTinesFirst) {
+    TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
+      "__________"
+      "__________"
+      "__________"
+      "___1______"
+      "__________"
+      "__________"
+      "__________",
+      Stephen{7, 3, 0, Left}, {},
+      { Sausage{6, 2, 6, 3, 0},
+        Sausage{4, 3, 4, 4, 0},
+        Sausage{8, 0, 9, 0, 0} }));
+    level.SetDetachedFork(5, 3, 0, Left);
+    level.AssertMoveSucceeds(Left);
+    level.AssertBodyAt(6, 3, 0, Left);
+    level.AssertSausage({5, 2, 5, 3, 0, Sausage::Rolled});
+    level.AssertSausage({4, 3, 4, 4, 0, Sausage::None});
+    level.AssertForkAt(4, 3, 0, Left);
+  }
+
+  // A butt-first shove also pushes a movable sausage.
   MAKE_SYMMETRICAL_TEST(ShovedForkRamsWhatItHitsGoingButtFirst) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",
       "__________"
