@@ -146,7 +146,7 @@ bool Level3::HandleRotation(Direction dir, bool& handled) {
     // Pressing forward or backwards will move stephen through space, not rotate him.
     if (dir == _stephen.dir || dir == Inverse(_stephen.dir)) return true;
     // If we have speared a sausage, we can't rotate.
-    if (GetSpearedSausage() != -1) return true;
+    if (_stephen.HasFork() && GetSpearedSausage() != -1) return true;
 
     handled = true;
 
@@ -155,6 +155,7 @@ bool Level3::HandleRotation(Direction dir, bool& handled) {
         // If stephen has his fork, it pushes in two directions.
         // First, it pushes in the direction of motion -- and this is required to be unblocked for the move to succeed.
         PlannedMove bonkPlan { dir };
+        bonkPlan.canCarry = false;
         if (!PlanMoveSideways(_stephen.forkX, _stephen.forkY, _stephen.forkZ, bonkPlan)) return false;
         if (!EnactPlan(bonkPlan)) return false;
 
@@ -320,8 +321,7 @@ bool Level3::Settle() {
     if (_stephen.z > maxZ) maxZ = _stephen.z;
 
     // As we iterate through the depths, we check for stephen first, since he will drop under all circumstances.
-    // Next, we drop sausages, including fork-in-sausage, as long as stephen isn't holding it.
-    // Finally, we drop the fork, since it would've been handled by fork-in-sausage.
+    // Then we handle the fork and sausages, which are contingent on where stephen ends up, since he can catch the fork.
     for (s8 z = minZ; z < maxZ + 1; z++) {
         if (_stephen.z == z) {
             for (; _stephen.z >= 0; _stephen.z--) {
@@ -338,19 +338,32 @@ bool Level3::Settle() {
             }
         }
 
+        // If the fork is in a sausage, it cannot drop.
+        s8 spearedNo = GetSpearedSausage();
+        if (!_stephen.HasFork() && spearedNo == -1 && _stephen.forkZ == z) {
+            for (; _stephen.forkZ >= 0; _stephen.forkZ--) {
+                if (CanWalkOnto(_stephen.forkX, _stephen.forkY, _stephen.forkZ)) break;
+                // As stephen obviously cannot walk onto himself, CanWalkOnto does not check for stephen himself.
+                // TODO: This may need to change if other things need to check for supportability from stephen.
+                if (_stephen.x == _stephen.forkX && _stephen.y == _stephen.forkY && _stephen.z == _stephen.forkZ - 1) break;
+
+                // It is possible for us to grab the fork, in which case it stops falling.
+                if (GrabFork()) break;
+            }
+            if (_stephen.forkZ < 0) return false; // The fork fell out of the world.
+        }
+
         for (u8 i = 0; i < NUM_SAUSAGES; i++) {
             Sausage& sausage = _sausages[i];
             if (sausage.z != z) continue;
 
-            bool forkInSausage = sausage.IsAt(_stephen.forkX, _stephen.forkY, _stephen.forkZ);
-            if (forkInSausage && _stephen.HasFork()) continue; // Speared by a held fork
+            if (_stephen.HasFork() && i == spearedNo) continue; // Speared by a held fork, so it cannot drop
 
-            // TODO: This is unoptimized (we're iterating all sausages inside CanWalkOnto). I'm just starting with "make it work".
             for (; sausage.z >= 0; sausage.z--) {
-                if (forkInSausage) {
+                if (i == spearedNo) {
                     _stephen.forkZ = sausage.z;
 
-                    // It is possible for us to grab the forked sausage, in which case it stops falling.
+                    // It is possible for us to grab the speared sausage, in which case it stops falling.
                     if (GrabFork()) break;
                 }
 
@@ -365,19 +378,6 @@ bool Level3::Settle() {
                 if (!CookSausage(sausage)) return false;
             }
         }
-
-        if (!_stephen.HasFork() && _stephen.forkZ == z) {
-            for (; _stephen.forkZ >= 0; _stephen.forkZ--) {
-                if (CanWalkOnto(_stephen.forkX, _stephen.forkY, _stephen.forkZ)) break;
-                // As stephen obviously cannot walk onto himself, CanWalkOnto does not check for stephen himself.
-                // TODO: This may need to change if other things need to check for supportability from stephen.
-                if (_stephen.x == _stephen.forkX && _stephen.y == _stephen.forkY && _stephen.z == _stephen.forkZ - 1) break;
-
-                // It is possible for us to grab the fork, in which case it stops falling.
-                if (GrabFork()) break;
-            }
-            if (_stephen.forkZ < 0) return false; // The fork fell out of the world.
-        }
     }
 
     return true;
@@ -385,7 +385,7 @@ bool Level3::Settle() {
 
 bool Level3::PlanStepMotion(PlannedMove& plan) const {
     s8 spearedNo = GetSpearedSausage();
-    if (spearedNo != -1) {
+    if (_stephen.HasFork() && spearedNo != -1) {
         Sausage speared = _sausages[spearedNo];
 
         // Separately check if the speared sausage can move, to determine if we need to unspear.
@@ -436,7 +436,10 @@ bool Level3::PlanMoveUpwards(s8 x, s8 y, s8 z, PlannedMove& plan) const {
     if (!_stephen.HasFork()) {
         if (_stephen.forkX == x && _stephen.forkY == y && _stephen.forkZ == z) {
             plan.AddFork();
-            return PlanMoveUpwards(x, y, z, plan);
+            // A fork in a sausage will be handled by the sausage loop below.
+            if (GetSpearedSausage() == -1) {
+                return PlanMoveUpwards(x, y, z, plan);
+            }
         }
     }
 
@@ -464,21 +467,23 @@ bool Level3::PlanMoveSideways(s8 x, s8 y, s8 z, PlannedMove& plan) const {
 
     s8 sausageNo = GetSausage(x, y, z);
     if (sausageNo != -1) {
-        if (plan.MoveSausage(sausageNo)) return true; // The sausage is planned to move.
+        // Skip if the sausage is planned to move, but still fall through to the PlanCarry below.
+        if (!plan.MoveSausage(sausageNo)) {
+            // Sausages only roll if they are pushed "the short way". If they are pushed "the long way", they just slide.
+            bool roll = false;
+            Sausage sausage = _sausages[sausageNo];
+            if (sausage.IsHorizontal()) roll = (plan.dir == Up || plan.dir == Down);
+            else                        roll = (plan.dir == Left || plan.dir == Right);
 
-        // Sausages only roll if they are pushed "the short way". If they are pushed "the long way", they just slide.
-        bool roll = false;
-        Sausage sausage = _sausages[sausageNo];
-        if (sausage.IsHorizontal()) roll = (plan.dir == Up || plan.dir == Down);
-        else                        roll = (plan.dir == Left || plan.dir == Right);
-
-        plan.AddSausage(sausageNo, roll);
-        return PlanMoveSideways(sausage.x1, sausage.y1, sausage.z, plan) &&
-               PlanMoveSideways(sausage.x2, sausage.y2, sausage.z, plan);
+            plan.AddSausage(sausageNo, roll);
+            if (!PlanMoveSideways(sausage.x1, sausage.y1, sausage.z, plan)) return false;
+            if (!PlanMoveSideways(sausage.x2, sausage.y2, sausage.z, plan)) return false;
+            // Fall through to the PlanCarry below if the sausage can move
+        }
     }
 
-    // If the fork is detached, it can be pushed.
-    if (!_stephen.HasFork() && _stephen.forkX == x && _stephen.forkY == y && _stephen.forkZ == z) {
+    // The fork can be pushed individually if it's detached and not inside a sausage.
+    else if (!_stephen.HasFork() && _stephen.forkX == x && _stephen.forkY == y && _stephen.forkZ == z) {
         PlannedMove forkPlan { plan.dir };
         if (PlanMoveSideways(x, y, z, forkPlan)) {
             plan.AddFork();
@@ -503,6 +508,8 @@ bool Level3::PlanMoveSideways(s8 x, s8 y, s8 z, PlannedMove& plan) const {
 }
 
 void Level3::PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const {
+    if (!plan.canCarry) return;
+
     // We are analyzing the cell above the requested one.
     z++;
 

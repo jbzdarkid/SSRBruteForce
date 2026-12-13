@@ -53,6 +53,7 @@ private:
         u64 sausagesToRoll = 0;
         bool moveFork = false;
         bool moveStephen = false;
+        bool canCarry = true; // TODO: This feels like a hack, since it's just for one case right now.
     };
 
     // Top-level helpers for the various types of motion, called directly from Move()

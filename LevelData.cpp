@@ -252,7 +252,6 @@ s8 LevelData::GetSausage(s8 x, s8 y, s8 z) const {
 }
 
 s8 LevelData::GetSpearedSausage() const {
-    if (!_stephen.HasFork()) return -1;
     return GetSausage(_stephen.forkX, _stephen.forkY, _stephen.forkZ);
 }
 
