@@ -640,6 +640,8 @@ TEST_CLASS(OneOffTests) {
 
   // A forkless step shoves the thrown fork one cell ahead, but that cell is open void -- the game drops the fork off the
   // map (Fork Lost). The engine must REFUSE rather than rest it on the floor of an empty column (5-6 Crater m190).
+  // The fork lies crosswise: one cell ahead and facing Stephen's way, it would already be back in his hand
+  // (TryReattachFork), and a crosswise fork is never picked up, so the step shoves it instead.
   MAKE_SYMMETRICAL_TEST(ForklessStepRefusedWhenShovedForkWouldDrown) {
     TestSymmetryHelper level(symmetry, Level3(7, 6, "arena",
       "_______"
@@ -650,11 +652,11 @@ TEST_CLASS(OneOffTests) {
       "_______",
       {}, {},
       { Sausage{0, 0, 1, 0, 0}, Sausage{5, 0, 6, 0, 0}, Sausage{0, 5, 1, 5, 0} })); // parked fillers
-    level.SetDetachedFork(3, 2, 0, Right);   // fork sits one cell ahead, so the forward step shoves it over the void
+    level.SetDetachedFork(3, 2, 0, Up);      // fork sits one cell ahead, crosswise, so the forward step shoves it over the void
     level.AssertBodyAt(2, 2, 0, Right);
     level.AssertMoveFails(Right);            // shoving the fork into the void would lose it -> refuse
     level.AssertBodyAt(2, 2, 0, Right);      // nothing moved
-    level.AssertForkAt(3, 2, 0, Right);
+    level.AssertForkAt(3, 2, 0, Up);
   }
 
   // A thrown fork ends one cell ahead of Stephen but faces CROSSWISE to him. The game only takes it back when

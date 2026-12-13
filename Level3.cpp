@@ -92,6 +92,10 @@ bool Level3::HandleLadderMotion(Direction dir, bool& handled) {
         }
         while (IsLadder(_stephen.x, _stephen.y, _stephen.z, dir));
 
+        // TODO: I think this is the wrong place for this code. We should be checking for solid ground more centrally,
+        // ideally somewhere before we add stephen to the plan.
+        // Once we're done, this can just directly call HandleStepMotion.
+
         // Finished climbing the ladder, check if we can step onto the ground.
         // Note that this does *not* indicate that the space is clear -- we're going to push that as we step up.
         auto [dx, dy] = Delta(dir);
@@ -169,22 +173,24 @@ bool Level3::HandleRotation(Direction dir, bool& handled) {
     else if (_stephen.dir == Left)  clockwise = (dir == Up);
 
     for (s8 z = _stephen.z + 1; z < 16; z++) {
+        bool rotated = false; // Indicates if anything (sausage or fork) was rotated at this level.
+
         if (!_stephen.HasFork() && _stephen.forkX == _stephen.x && _stephen.forkY == _stephen.y && _stephen.forkZ == z) {
             // Forks rotate with no requirements.
             if      (_stephen.forkDir == Up)    _stephen.forkDir = (clockwise ? Right : Left);
             else if (_stephen.forkDir == Right) _stephen.forkDir = (clockwise ? Down : Up);
             else if (_stephen.forkDir == Down)  _stephen.forkDir = (clockwise ? Left : Right);
             else if (_stephen.forkDir == Left)  _stephen.forkDir = (clockwise ? Up : Down);
-            continue;
+            rotated = true;
         }
 
-        bool rotated = false;
-        if (!HandleSausageRotation(z, clockwise, rotated)) return false; // If we failed, that's because this rotation burned a sausage.
+        // This only returns false when we make an illegal move (like burning a sausage).
+        if (!HandleSausageRotation(z, clockwise, rotated)) return false;
         if (!rotated) break;
     }
 
     // Finally, rotate stephen to face the direction we pushed.
-    // Note: If we have the fork, its direction is implied (and doesn't need to change).
+    // Note: If stephen is holding his fork, its direction is implied (and doesn't need to change explicitly).
     _stephen.dir = dir;
 
     return true;
@@ -341,18 +347,18 @@ bool Level3::Settle() {
 
             // TODO: This is unoptimized (we're iterating all sausages inside CanWalkOnto). I'm just starting with "make it work".
             for (; sausage.z >= 0; sausage.z--) {
-                if (CanWalkOnto(sausage.x1, sausage.y1, sausage.z)) break;
-                if (CanWalkOnto(sausage.x2, sausage.y2, sausage.z)) break;
-
-                if (sausage.IsAt(_stephen.x, _stephen.y, _stephen.z + 1)) break;
-                if (sausage.IsAt(_stephen.forkX, _stephen.forkY, _stephen.forkZ + 1)) break;
-
                 if (forkInSausage) {
                     _stephen.forkZ = sausage.z;
 
                     // It is possible for us to grab the forked sausage, in which case it stops falling.
                     if (GrabFork()) break;
                 }
+
+                if (CanWalkOnto(sausage.x1, sausage.y1, sausage.z)) break;
+                if (CanWalkOnto(sausage.x2, sausage.y2, sausage.z)) break;
+
+                if (sausage.IsAt(_stephen.x, _stephen.y, _stephen.z + 1)) break;
+                if (sausage.IsAt(_stephen.forkX, _stephen.forkY, _stephen.forkZ + 1)) break;
             }
             if (sausage.z < 0) return false; // The sausage fell out of the world.
             if (sausage.z < z) { // The sausage moved, so it may need to be re-cooked
@@ -575,11 +581,8 @@ bool Level3::EnactPlan(const PlannedMove& plan) {
                 sausage.flags = (cookA << 1) | (cookB >> 1);
             }
 
-            // This is one of the few places that changes the position of a sausage.
-            // But, we only want to take an action if the sausage actually moved (or rolled in place)
-            if (plan.dx != 0 || plan.dy != 0 || plan.RollSausage(i)) {
-                if (!CookSausage(sausage)) return false;
-            }
+            // The sausage is guaranteed to have moved in this plan, so it should be (re)cooked.
+            if (!CookSausage(sausage)) return false;
         }
     }
 
