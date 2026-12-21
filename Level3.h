@@ -83,7 +83,7 @@ private:
     void PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const;
     [[nodiscard]] bool EnactPlan(const PlannedMove& plan);
 
-    // should go in leveldata maybe. 'bool' functions feel very level-coded.
+    // misc stuff
     [[nodiscard]] bool CookSausage(Sausage& sausage) const;
     [[nodiscard]] bool GrabFork();
 };
