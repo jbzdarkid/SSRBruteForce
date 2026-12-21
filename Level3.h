@@ -14,6 +14,16 @@ public:
 
 private:
     struct PlannedMove {
+        // The type of motion applied to a sausage.
+        enum Motion : u8 {
+            Still   = 0x00,
+            Carried = 0x01,
+            Lifted  = 0x02,
+            Rolled  = 0x04,
+            Slid    = 0x08,
+            Speared = 0x10,
+        };
+
         PlannedMove(Direction dir_) : dir(dir_) {
             if (dir_ == Up)     dy = -1;
             if (dir_ == Down)   dy = +1;
@@ -22,25 +32,26 @@ private:
             if (dir_ == Crouch) dz = -1;
             if (dir_ == Jump)   dz = +1;
         }
-        inline void AddSausage(s8 sausageNo, bool roll) {
+        inline void AddSausage(s8 sausageNo, Motion motion) {
             assert(sausageNo != -1);
-            sausagesToMove |= (1ull << sausageNo);
-            if (roll) sausagesToRoll |= (1ull << sausageNo);
+            assert(motion != Motion::Still);
+            sausages[sausageNo] |= motion;
         }
         inline bool MoveSausage(s8 sausageNo) const {
             assert(sausageNo != -1);
-            return (sausagesToMove & (1ull << sausageNo)) != 0;
+            return sausages[sausageNo] != Motion::Still;
         }
         inline bool RollSausage(s8 sausageNo) const {
             assert(sausageNo != -1);
-            return (sausagesToRoll & (1ull << sausageNo)) != 0;
+            const u8 CannotRoll = Motion::Carried | Motion::Speared;
+            if (sausages[sausageNo] & CannotRoll) return false;
+            return (sausages[sausageNo] & Motion::Rolled);
         }
         inline void AddFork() { moveFork = true; }
         inline void AddStephen() { moveStephen = true; }
         void Adopt(const PlannedMove& other) {
             assert(dir == other.dir);
-            sausagesToMove |= other.sausagesToMove;
-            sausagesToRoll |= other.sausagesToRoll;
+            for (u8 i = 0; i < NUM_SAUSAGES; i++) sausages[i] |= other.sausages[i];
             moveFork = moveFork || other.moveFork;
             moveStephen = moveStephen || other.moveStephen;
         }
@@ -49,12 +60,13 @@ private:
         s8 dx = 0;
         s8 dy = 0;
         s8 dz = 0;
-        u64 sausagesToMove = 0;
-        u64 sausagesToRoll = 0;
+        u8 sausages[NUM_SAUSAGES] = {};
         bool moveFork = false;
         bool moveStephen = false;
-        bool canCarry = true; // TODO: This feels like a hack, since it's just for one case right now.
+        bool canCarry = true; // TODO: This feels like a hack. I'm using it for 'rotation' moves.
     };
+
+    using Motion = PlannedMove::Motion; // In Level3 (not PlannedMove) for simplicity
 
     // Top-level helpers for the various types of motion, called directly from Move()
     [[nodiscard]] bool HandleLadderMotion(Direction dir, bool& handled);
