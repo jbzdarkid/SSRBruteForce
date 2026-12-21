@@ -122,10 +122,12 @@ public:
       FoldRolled(sausage);
       InlineTransform(sausage.x1, sausage.y1);
       InlineTransform(sausage.x2, sausage.y2);
-      // Restore the 'first point is upper-left' invariant
+      // Restore the 'first point is upper-left' invariant. The cook bits belong to the ends, so they swap with them
+      // (exactly as AssertSausage does) -- otherwise a level authored with only one end cooked starts wrong.
       if (sausage.x1 > sausage.x2 || (sausage.x1 == sausage.x2 && sausage.y1 > sausage.y2)) {
         std::swap(sausage.x1, sausage.x2);
         std::swap(sausage.y1, sausage.y2);
+        sausage.SwapCookBits();
       }
     }
 
@@ -207,6 +209,16 @@ public:
     else if (dir == Right) forkX++;
     Assert::AreEqual(forkX, s.stephen.forkX);
     Assert::AreEqual(forkY, s.stephen.forkY);
+  }
+
+  // As above, but also pins Stephen's height and that the fork is genuinely in his hand at that same height (the
+  // three-argument form checks neither, so it cannot tell a climb, a fall or a dropped fork from a plain step).
+  void AssertPosition(s8 x, s8 y, s8 z, Direction dir) {
+    AssertPosition(x, y, dir);
+    State s = _level.GetState();
+    Assert::IsTrue(s.stephen.HasFork());
+    Assert::AreEqual(z, s.stephen.z);
+    Assert::AreEqual(z, s.stephen.forkZ);
   }
 
   // The fork is held (reattached into Stephen's hand), not lying detached in the world.
