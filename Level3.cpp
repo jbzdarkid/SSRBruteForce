@@ -92,23 +92,15 @@ bool Level3::HandleLadderMotion(Direction dir, bool& handled) {
         }
         while (IsLadder(_stephen.x, _stephen.y, _stephen.z, dir));
 
-        // TODO: I think this is the wrong place for this code. We should be checking for solid ground more centrally,
-        // ideally somewhere before we add stephen to the plan.
-        // Once we're done, this can just directly call HandleStepMotion.
-
-        // Finished climbing the ladder, check if we can step onto the ground.
-        // Note that this does *not* indicate that the space is clear -- we're going to push that as we step up.
-        auto [dx, dy] = Delta(dir);
-        if (!CanWalkOnto(_stephen.x + dx, _stephen.y + dy, _stephen.z)) return false;
-        if (IsGrill(_stephen.x + dx, _stephen.y + dy, _stephen.z)) return false; // TODO: I think this is actually legal, and we're just supposed to descend again?
-
-        // The ground is there, so the final movement is a shift *onto* the cell, which should be equivalent to a step motion.
+        // Finished climbing the ladder, step forward (and push). This will check for valid ground.
         return HandleStepMotion(dir, handled);
     }
 
     else {
-        // Start by moving on top of the ladder
-        if (!HandleStepMotion(dir, handled)) return false;
+        // Start by moving on top of the ladder. We explicitly do not call HandleStepMotion because there will not be ground above the ladder.
+        PlannedMove stepPlan { dir };
+        if (!PlanStepMotion(stepPlan)) return false;
+        if (!EnactPlan(stepPlan)) return false;
 
         // Then, descend until we reach the ground
         do {
@@ -299,6 +291,9 @@ bool Level3::HandleStepMotion(Direction dir, bool& handled) {
     handled = true;
 
     PlannedMove plan { dir };
+    // Ensure that we don't walk off of a ledge. Note that this is not checked inside PlanStepMotion,
+    // as it is used for other actions (like log rolling).
+    if (!CanWalkOnto(_stephen.x + plan.dx, _stephen.y + plan.dy, _stephen.z)) return false;
     if (!PlanStepMotion(plan)) return false;
     if (!EnactPlan(plan)) return false;
     return true;
@@ -545,9 +540,6 @@ void Level3::PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const {
         plan.Adopt(carryPlan);
     } else if (!_stephen.HasFork()) {
         if (_stephen.forkX == x && _stephen.forkY == y && _stephen.forkZ == z) {
-            // A carried fork does not spear -- it must be pushed directly. A failing move here is terminal.
-            if (!PlanMoveSideways(_stephen.forkX, _stephen.forkY, _stephen.forkZ, plan)) return;
-
             PlannedMove carryPlan { plan.dir };
             carryPlan.AddFork();
             if (!PlanMoveSideways(_stephen.forkX, _stephen.forkY, _stephen.forkZ, carryPlan)) return;
