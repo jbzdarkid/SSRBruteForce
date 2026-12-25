@@ -116,9 +116,9 @@ struct Sausage {
   inline bool IsVertical() const { return x1 == x2; }
   inline bool IsHorizontal() const { return y1 == y2; }
   inline bool IsParallelTo(Direction dir) const {
-    if (dir == Up || dir == Down) return IsVertical();
+    if (dir == Up || dir == Down) return x1 == x2;
     assert(dir == Left || dir == Right);
-    return IsHorizontal();
+    return y1 == y2;
   }
 
   inline bool IsRolled() const { return (flags & Rolled) != 0; }

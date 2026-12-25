@@ -560,14 +560,9 @@ bool Level3::EnactPlan(const PlannedMove& plan) {
                 _stephen.forkZ += plan.dz;
 
                 // Furthermore, if the sausage rolls, then the fork rolls with it.
-                if (plan.RollSausage(i)) {
-                    if (sausage.IsHorizontal() && (_stephen.forkDir == Up || _stephen.forkDir == Down)) {
-                        _stephen.forkDir = Inverse(_stephen.forkDir);
-                    } else if (sausage.IsVertical() && (_stephen.forkDir == Left || _stephen.forkDir == Right)) {
-                        _stephen.forkDir = Inverse(_stephen.forkDir);
-                    } else {
-                        // UNLESS the sausage was speared vertically, in which case the fork just "spins in place".
-                    }
+                // UNLESS the fork is embedded lengthwise, in which case the fork just "spins in place".
+                if (plan.RollSausage(i) && !sausage.IsParallelTo(_stephen.forkDir)) {
+                    _stephen.forkDir = Inverse(_stephen.forkDir);
                 }
             }
 
