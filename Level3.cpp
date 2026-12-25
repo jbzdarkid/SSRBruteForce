@@ -265,8 +265,7 @@ bool Level3::HandleLogRolling(Direction dir, bool& handled) {
     // If we are moving parallel to the sausage, we will not roll.
     // We already know we are not turning (because HandleRotation would have handled it).
     Sausage sausage = _sausages[sausageNo];
-    if (sausage.IsHorizontal() && dir != Up && dir != Down) return true;
-    if (sausage.IsVertical() && dir != Left && dir != Right) return true;
+    if (sausage.IsParallelTo(dir)) return true;
 
     // The sausage (and everything else) will be moving in the opposite direction from our button press.
     // If the sausage itself cannot move in the direction, stephen will not log roll, and we should fall back to standard motion.
@@ -465,13 +464,12 @@ bool Level3::PlanMoveSideways(s8 x, s8 y, s8 z, PlannedMove& plan) const {
     if (sausageNo != -1) {
         // Skip if the sausage is planned to move, but still fall through to the PlanCarry below.
         if (!plan.MoveSausage(sausageNo)) {
-            // Sausages only roll if they are pushed "the short way". If they are pushed "the long way", they just slide.
-            bool roll = false;
+            // If a sausage is pushed along its long axis (parallel to its direction) then it slides.
+            // If it is pushed along its short axis (perpendicularly), it rolls.
             Sausage sausage = _sausages[sausageNo];
-            if (sausage.IsHorizontal()) roll = (plan.dir == Up || plan.dir == Down);
-            else                        roll = (plan.dir == Left || plan.dir == Right);
+            Motion motion = sausage.IsParallelTo(plan.dir) ? Motion::Slid : Motion::Rolled;
 
-            plan.AddSausage(sausageNo, roll ? Motion::Rolled : Motion::Slid);
+            plan.AddSausage(sausageNo, motion);
             if (!PlanMoveSideways(sausage.x1, sausage.y1, sausage.z, plan)) return false;
             if (!PlanMoveSideways(sausage.x2, sausage.y2, sausage.z, plan)) return false;
             // Fall through to the PlanCarry below if the sausage can move
@@ -524,7 +522,7 @@ void Level3::PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const {
 
         // TODO: I think we need to check for double-moves here.
 
-        // Early-ish exit once we've determined that this sausage is being carried.
+        // If the sausage is already planned, we've already dealt with its own carry, so just add the additional motion type and move on.
         if (plan.MoveSausage(sausageNo)) {
             plan.AddSausage(sausageNo, Motion::Carried);
             return;

@@ -115,6 +115,12 @@ struct Sausage {
 
   inline bool IsVertical() const { return x1 == x2; }
   inline bool IsHorizontal() const { return y1 == y2; }
+  inline bool IsParallelTo(Direction dir) const {
+    if (dir == Up || dir == Down) return IsVertical();
+    assert(dir == Left || dir == Right);
+    return IsHorizontal();
+  }
+
   inline bool IsRolled() const { return (flags & Rolled) != 0; }
   inline bool IsAt(s8 x_, s8 y_, s8 z_) const {
     if (z_ != z) return false;
@@ -130,7 +136,7 @@ struct Sausage {
 
       u8 cook1 = flags & (Cook1A | Cook1B);
       u8 cook2 = flags & (Cook2A | Cook2B);
-      flags = (cook1 >> 2) | (cook2 << 2);
+      flags = (cook1 << 2) | (cook2 >> 2);
   }
 
   inline u16 CookedFaces() const { return __popcnt16(flags & FullyCooked); }

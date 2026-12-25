@@ -1134,6 +1134,28 @@ TEST_CLASS(OneOffTests) {
     level.AssertSausage({4, 1, 5, 1, 1, Sausage::Rolled}); // blocker shoved one cell onto the north wall, rolling
   }
 
+  // The same double-move push again, but the rammed neighbour is wedged against a wall. It can't be shoved, so it stays
+  // put and the top stops after a single cell. (Expected result confirmed by running this layout through the oracle.)
+  MAKE_SYMMETRICAL_TEST(DoubleMoveStoppedByWedgedSausage) {
+    TestSymmetryHelper level(symmetry, Level3(10, 9, "arena",
+      "          "
+      " ____2__  "
+      " ____1__  "
+      " _______  "
+      " _______  "
+      " _______  "
+      " __^____  "
+      " _______  "
+      "          ",
+      {}, {}, { Sausage{3, 4, 4, 4, 0}, Sausage{4, 4, 4, 5, 1}, Sausage{4, 2, 5, 2, 1} }));
+    level.AssertPosition(3, 6, Up);
+    level.AssertMoveSucceeds(Up);
+    level.AssertPosition(3, 5, Up);
+    level.AssertSausage({3, 3, 4, 3, 0, Sausage::Rolled}); // base rolled north one cell
+    level.AssertSausage({4, 3, 4, 4, 1, Sausage::None});   // top stopped after one cell
+    level.AssertSausage({4, 2, 5, 2, 1, Sausage::None});   // wedged blocker did not move
+  }
+
   // 3b) Perpendicular stack, Stephen steps UNDER the south overhang as he pushes. His body holding one end cancels the
   // double-move, so the top is carried just one cell (not two).
   MAKE_SYMMETRICAL_TEST(StackedPerpendicularHeld) {

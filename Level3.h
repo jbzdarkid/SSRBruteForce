@@ -76,11 +76,13 @@ private:
     [[nodiscard]] bool HandleStepMotion(Direction dir, bool& handled);
     [[nodiscard]] bool Settle();
 
-    // plan stuff
+    // Plan various moves (without enacting them). False means the move is not possible (blocked), not a burn.
     [[nodiscard]] bool PlanStepMotion(PlannedMove& plan) const;
     [[nodiscard]] bool PlanMoveUpwards(s8 x, s8 y, s8 z, PlannedMove& plan) const;
     [[nodiscard]] bool PlanMoveSideways(s8 x, s8 y, s8 z, PlannedMove& plan) const;
     void PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const;
+
+    // Here, 'false' means we burned a sausage.
     [[nodiscard]] bool EnactPlan(const PlannedMove& plan);
 
     // misc stuff
