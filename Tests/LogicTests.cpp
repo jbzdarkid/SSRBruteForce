@@ -3228,6 +3228,21 @@ TEST_CLASS(OneOffTests) {
     level.AssertMoveFails(Left);
   }
 
+  // As LogRollIntoVoidIsRefused, but Stephen drowns ALONE: his fork comes down on land and no sausage moves, so only his
+  // own fall can refuse the move. He starts in midair because ordinary moves always leave him with footing -- even a
+  // ladder that runs out over the void just sends him back up it in the reference.
+  MAKE_SYMMETRICAL_TEST(StephenFallingIntoVoidAloneIsRefused) {
+    TestSymmetryHelper level(symmetry, Level3(8, 5, "arena",
+      "________"
+      "________"
+      "___ ____"                             // void directly beneath Stephen
+      "________"
+      "________",
+      Stephen{3, 2, 1, Up}, {},
+      { Sausage{0, 0, 1, 0, 0}, Sausage{0, 4, 1, 4, 0}, Sausage{6, 4, 7, 4, 0} })); // parked fillers
+    level.AssertMoveFails(Right);            // turn in place, swinging the fork out over solid ground
+  }
+
   // RollingBaseFlicksLooseForkTwoCells with void where the flicked fork comes down: Fork Lost, so refused.
   MAKE_SYMMETRICAL_TEST(FlickedLooseForkIntoVoidIsRefused) {
     TestSymmetryHelper level(symmetry, Level3(10, 7, "arena",

@@ -320,30 +320,31 @@ bool Level3::Settle() {
     for (s8 z = minZ; z < maxZ + 1; z++) {
         if (_stephen.z == z) {
             for (; _stephen.z >= 0; _stephen.z--) {
+                // If we had the fork but are now at another Z level, we dropped it.
+                if (_stephen.HasFork()) {
+                    if (_stephen.z != _stephen.forkZ) _stephen.forkDir = _stephen.dir;
+                } else {
+                    // Check if we've grabbed the fork after settling. Other paths will check on their own.
+                    (void)GrabFork();
+                }
+
                 if (CanWalkOnto(_stephen.x, _stephen.y, _stephen.z)) break;
             }
-            if (_stephen.z < 0) return false; // We fell out of the world.
 
-            // If we had the fork but are now at another Z level, we dropped it.
-            if (_stephen.HasFork()) {
-                if (_stephen.z != _stephen.forkZ) _stephen.forkDir = _stephen.dir;
-            } else {
-                // Check if we've grabbed the fork after settling. Other paths will check on their own.
-                (void)GrabFork();
-            }
+            if (_stephen.z < 0) return false; // We fell out of the world.
         }
 
         // If the fork is in a sausage, it cannot drop.
         s8 spearedNo = GetSpearedSausage();
         if (!_stephen.HasFork() && spearedNo == -1 && _stephen.forkZ == z) {
             for (; _stephen.forkZ >= 0; _stephen.forkZ--) {
+                // It is possible for us to grab the fork, in which case it stops falling.
+                if (GrabFork()) break;
+
                 if (CanWalkOnto(_stephen.forkX, _stephen.forkY, _stephen.forkZ)) break;
                 // As stephen obviously cannot walk onto himself, CanWalkOnto does not check for stephen himself.
                 // TODO: This may need to change if other things need to check for supportability from stephen.
                 if (_stephen.x == _stephen.forkX && _stephen.y == _stephen.forkY && _stephen.z == _stephen.forkZ - 1) break;
-
-                // It is possible for us to grab the fork, in which case it stops falling.
-                if (GrabFork()) break;
             }
             if (_stephen.forkZ < 0) return false; // The fork fell out of the world.
         }
