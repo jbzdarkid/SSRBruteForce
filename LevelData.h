@@ -1,5 +1,6 @@
 #pragma once
 #include <ostream>
+#include <string>
 #include <vector>
 #include <tuple>
 
@@ -192,6 +193,7 @@ public:
   , std::vector<LevelEntrance> levelEntrances = {}
 #endif
   );
+  std::string ToString() const;
   void Print() const;
   bool Won() const;
 

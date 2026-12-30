@@ -169,8 +169,8 @@ bool Level3::HandleRotation(Direction dir, bool& handled) {
     for (s8 z = _stephen.z + 1; z < 16; z++) {
         bool rotated = false; // Indicates if anything (sausage or fork) was rotated at this level.
 
-        if (!_stephen.HasFork() && _stephen.forkX == _stephen.x && _stephen.forkY == _stephen.y && _stephen.forkZ == z) {
-            // Forks rotate with no requirements.
+        if (!_stephen.HasFork() && GetSpearedSauasge() == -1 && _stephen.forkX == _stephen.x && _stephen.forkY == _stephen.y && _stephen.forkZ == z) {
+            // Dropped forks rotate with no requirements.
             if      (_stephen.forkDir == Up)    _stephen.forkDir = (clockwise ? Right : Left);
             else if (_stephen.forkDir == Right) _stephen.forkDir = (clockwise ? Down : Up);
             else if (_stephen.forkDir == Down)  _stephen.forkDir = (clockwise ? Left : Right);
@@ -573,15 +573,18 @@ void Level3::PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const {
 }
 
 bool Level3::EnactPlan(const PlannedMove& plan) {
+    bool movedFork = false;
     for (u8 i = 0; i < NUM_SAUSAGES; i++) {
         if (plan.MoveSausage(i)) {
             Sausage& sausage = _sausages[i];
-            if (!_stephen.HasFork() && sausage.IsAt(_stephen.forkX, _stephen.forkY, _stephen.forkZ)) {
+            if (!movedFork && !_stephen.HasFork() && sausage.IsAt(_stephen.forkX, _stephen.forkY, _stephen.forkZ)) {
                 // If the fork is dropped and embedded in a sausage, it moves with the sausage.
                 assert(!plan.moveFork);
                 _stephen.forkX += plan.dx;
                 _stephen.forkY += plan.dy;
                 _stephen.forkZ += plan.dz;
+
+                movedFork = true; // Ensure we don't attempt to move the fork again if it lines up with another sausage.
 
                 // Furthermore, if the sausage rolls, then the fork rolls with it.
                 // UNLESS the fork is embedded lengthwise, in which case the fork just "spins in place".

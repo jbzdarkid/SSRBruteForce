@@ -167,36 +167,34 @@ LevelData::LevelData(u8 width, u8 height, const char* name, const char* asciiGri
   assert(specialTiles.empty()); // Assert that all excess tiles were consumed
 }
 
-void LevelData::Print() const {
-  putchar('+');
-  for (u8 x=0; x<_width; x++) putchar('-');
-  putchar('+');
-  putchar('\n');
+std::string LevelData::ToString() const {
+  const std::string border = "+" + std::string(_width, '-') + "+\n";
+  std::string out = border;
 
   for (u8 y=0; y<_height; y++) {
-    putchar('|');
+    out += '|';
     for (u8 x=0; x<_width; x++) {
       for (s8 z = 8; z >= 0; z--) {
         if (x == _stephen.x && y == _stephen.y && z == _stephen.z) {
-          putchar(" ^<  >v"[_stephen.dir]);
+          out += " ^<  >v"[_stephen.dir];
         } else if (!_stephen.HasFork() && x == _stephen.forkX && y == _stephen.forkY && z == _stephen.forkZ) {
-          putchar('+');
+          out += '+';
         } else if (GetSausage(x, y, z) != -1) {
           s8 sausageNo = GetSausage(x, y, z);
 #if OVERWORLD_HACK
-          putchar('z' - sausageNo);
+          out += (char)('z' - sausageNo);
 #else
-          if (_walls(x, y) == 0) putchar('A' + sausageNo);
-          if (_walls(x, y) != 0) putchar('a' + sausageNo);
+          if (_walls(x, y) == 0) out += (char)('A' + sausageNo);
+          if (_walls(x, y) != 0) out += (char)('a' + sausageNo);
 #endif
         }
 #if !OVERWORLD_HACK
-        else if (IsLadder(x, y, z, Up))     putchar('U');
-        else if (IsLadder(x, y, z, Left))   putchar('L');
-        else if (IsLadder(x, y, z, Right))  putchar('R');
-        else if (IsLadder(x, y, z, Down))   putchar('D');
+        else if (IsLadder(x, y, z, Up))     out += 'U';
+        else if (IsLadder(x, y, z, Left))   out += 'L';
+        else if (IsLadder(x, y, z, Right))  out += 'R';
+        else if (IsLadder(x, y, z, Down))   out += 'D';
 #endif
-        else if (IsGrill(x, y, z))          putchar(" #$ %"[_grills(x, y)]);
+        else if (IsGrill(x, y, z))          out += " #$ %"[_grills(x, y)];
 #if OVERWORLD_HACK
         else if (_walls(x, y) & (1 << z)) {
           s8 overworldSausage = -1;
@@ -206,29 +204,29 @@ void LevelData::Print() const {
               break;
             }
           }
-          if (overworldSausage >= 26)     putchar('a' + overworldSausage - 26);
-          else if (overworldSausage > -1) putchar('A' + overworldSausage);
-          else                            putchar("_12345678"[z]); // Not IsWall because we need to be one terrain cell lower
+          if (overworldSausage >= 26)     out += (char)('a' + overworldSausage - 26);
+          else if (overworldSausage > -1) out += (char)('A' + overworldSausage);
+          else                            out += "_12345678"[z]; // Not IsWall because we need to be one terrain cell lower
           break;
         }
 #else
-        else if (_walls(x, y) & (1 << z)) putchar("_12345678"[z]); // Not IsWall because we need to be one terrain cell lower
+        else if (_walls(x, y) & (1 << z)) out += "_12345678"[z]; // Not IsWall because we need to be one terrain cell lower
 #endif
         else {
           if (z > 0) continue; // Not yet handled, keep looking for something at a lower Z
-          if (z == 0) putchar(' '); // Bottom of the world, put an empty cell
+          if (z == 0) out += ' '; // Bottom of the world, put an empty cell
         }
         break; // Handled because we didn't enter the 'else' above
       }
     }
-    putchar('|');
-    putchar('\n');
+    out += "|\n";
   }
 
-  putchar('+');
-  for (u8 x=0; x<_width; x++) putchar('-');
-  putchar('+');
-  putchar('\n');
+  return out + border;
+}
+
+void LevelData::Print() const {
+  fputs(ToString().c_str(), stdout);
 }
 
 bool LevelData::Won() const {

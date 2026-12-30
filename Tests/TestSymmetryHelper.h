@@ -154,9 +154,9 @@ public:
 
   // DEBUG LOGGING: dump the full engine state (physical frame) so each move can be traced.
   void LogState(const char* label) {
-    printf("%s:\n", label);
-    _level.Print();
-    // printf/Print() output is not captured by the native test adapter, so also log a one-line summary.
+    // The native test adapter only captures Logger output (not stdout), so log the board instead of calling Print().
+    Logger::WriteMessage((std::string(label) + ":\n" + _level.ToString()).c_str());
+    // The board only shows the topmost item in each cell, so also log a one-line summary.
     static const char* const DIRS[] = { "None", "Up", "Left", "Jump", "Crouch", "Right", "Down" };
     const Stephen& s = _level._stephen;
     char buf[512];
