@@ -270,9 +270,9 @@ bool Level3::HandleLogRolling(Direction dir, bool& handled) {
     // The sausage (and everything else) will be moving in the opposite direction from our button press.
     // If the sausage itself cannot move in the direction, stephen will not log roll, and we should fall back to standard motion.
     PlannedMove plan { Inverse(dir) };
+    plan.AddSausage(sausageNo, Motion::Rolled);
     if (!PlanMoveSideways(sausage.x1, sausage.y1, sausage.z, plan)) return true;
     if (!PlanMoveSideways(sausage.x2, sausage.y2, sausage.z, plan)) return true;
-    plan.AddSausage(sausageNo, Motion::Rolled);
 
     // If stephen himself can't move, we need to reject the overall move, not fall through to something else.
     if (!PlanMoveSideways(_stephen.x, _stephen.y, _stephen.z, plan)) return false;
@@ -480,8 +480,8 @@ bool Level3::PlanMoveSideways(s8 x, s8 y, s8 z, PlannedMove& plan) const {
     // The fork can be pushed individually if it's detached and not inside a sausage.
     else if (!_stephen.HasFork() && _stephen.forkX == x && _stephen.forkY == y && _stephen.forkZ == z) {
         PlannedMove forkPlan { plan.dir };
+        forkPlan.AddFork();
         if (PlanMoveSideways(x, y, z, forkPlan)) {
-            plan.AddFork();
             plan.Adopt(forkPlan);
         } else {
             auto [dx, dy] = Delta(_stephen.forkDir);
@@ -510,27 +510,50 @@ void Level3::PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const {
 
     s8 sausageNo = GetSausage(x, y, z);
     if (sausageNo != -1) {
-        // If the other end of the sausage is supported, it won't move.
+        // Check the sausage's supports. If either of them is not moving, then this sausage shouldn't move.
         Sausage sausage = _sausages[sausageNo];
-        s8 otherX = (x == sausage.x1 ? sausage.x2 : sausage.x1);
-        s8 otherY = (y == sausage.y1 ? sausage.y2 : sausage.y1);
 
-        if (IsWall(otherX, otherY, z - 1)) return;
-        if (!_stephen.HasFork() && _stephen.forkX == otherX && _stephen.forkY == otherY && _stephen.forkZ == z - 1) return;
-        if (_stephen.x == otherX && _stephen.y == otherY && _stephen.z == z - 1) return;
-        s8 supportingSausageNo = GetSausage(otherX, otherY, z - 1);
-        if (supportingSausageNo != -1 && !plan.MoveSausage(supportingSausageNo)) return; // If supporting sausage is not moving, we won't move.
+        if (IsWall(sausage.x1, sausage.y1, z - 1)) return;
+        if (IsWall(sausage.x2, sausage.y2, z - 1)) return;
 
-        // TODO: I think we need to check for double-moves here.
+        bool rollingSupports = true;
+
+        if (sausage.IsAt(_stephen.x, _stephen.y, _stephen.z + 1)) {
+            if (!plan.moveStephen) return;
+            rollingSupports = false;
+        }
+
+        if (sausage.IsAt(_stephen.forkX, _stephen.forkY, _stephen.forkZ + 1)) {
+            if (!plan.moveFork && GetSpearedSausage() == -1) return; // Resting on a non-moving dropped fork 
+            rollingSupports = false;
+        }
+
+        s8 supportingSausage1 = GetSausage(sausage.x1, sausage.y1, z - 1);
+        if (supportingSausage1 != -1) {
+            if (!plan.MoveSausage(supportingSausage1)) return;
+            if (!plan.RollSausage(supportingSausage1)) rollingSupports = false;
+        }
+        s8 supportingSausage2 = GetSausage(sausage.x2, sausage.y2, z - 1);
+        if (supportingSausage2 != -1) {
+            if (!plan.MoveSausage(supportingSausage2)) return;
+            if (!plan.RollSausage(supportingSausage2)) rollingSupports = false;
+        }
+
+        Motion motion = Motion::Carried;
+        // If all of our supports are rolling sausages, then this sausage can take special motion.
+        if (rollingSupports) {
+            if (!sausage.IsParallelTo(plan.dir)) motion = Motion::Rolled;
+            // TODO: If the sausage *is* parallel, it should double-move... except for backwards-rolling sausages (sigh).
+        }
 
         // If the sausage is already planned, we've already dealt with its own carry, so just add the additional motion type and move on.
         if (plan.MoveSausage(sausageNo)) {
-            plan.AddSausage(sausageNo, Motion::Carried);
+            plan.AddSausage(sausageNo, motion);
             return;
         }
 
         PlannedMove carryPlan { plan.dir };
-        carryPlan.AddSausage(sausageNo, Motion::Carried); // Carried sausages do not roll. Added first so we don't push ourselves.
+        carryPlan.AddSausage(sausageNo, motion);
         // If the carry can't move that just means the plan doesn't change.
         if (!PlanMoveSideways(sausage.x1, sausage.y1, z, carryPlan)) return;
         if (!PlanMoveSideways(sausage.x2, sausage.y2, z, carryPlan)) return;

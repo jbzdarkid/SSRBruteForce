@@ -501,6 +501,31 @@ TEST_CLASS(OneOffTests) {
     level.AssertForkAt(3, 3, 1, Up);                       // and the fork rode the full two, still lodged in it
   }
 
+  // A lodged fork belongs to the sausage it started the move in. Here its host shoves a second sausage along, so the
+  // fork moves into the cell that the second sausage is leaving. It must not be handed on to that sausage and moved
+  // again. The symmetries matter: sausages are stored in sorted order, so the host comes first in only half of them.
+  MAKE_SYMMETRICAL_TEST(LodgedForkStaysInItsHostDuringPushChain) {
+    TestSymmetryHelper level(symmetry, Level3(9, 7, "arena",
+      "_________"
+      "_________"
+      "_________"
+      "_________"
+      "_________"
+      "_________"
+      "_________",
+      Stephen{1, 3, 0, Right}, {},
+      { Sausage{2, 3, 3, 3, 0},              // the fork's host, which Stephen slides east
+        Sausage{4, 3, 5, 3, 0},              // directly ahead of the host, so it gets shoved too
+        Sausage{0, 6, 1, 6, 0} }));          // parked filler
+    level.SetDetachedFork(3, 3, 0, Up);      // lodged in the host's leading end, crosswise so it is never picked back up
+    level.AssertBodyAt(1, 3, 0, Right);
+    level.AssertMoveSucceeds(Right);
+    level.AssertBodyAt(2, 3, 0, Right);
+    level.AssertSausage({3, 3, 4, 3, 0, Sausage::None});
+    level.AssertSausage({5, 3, 6, 3, 0, Sausage::None});
+    level.AssertForkAt(4, 3, 0, Up);         // moved one cell, still in the host's leading end
+  }
+
   // Backing DOWN a ladder carries the sausage on Stephen's head the whole way, exactly as climbing up does: it rides
   // the full drop and the step across. The descent branch refused outright whenever he wore a hat (5-6 Crater m51).
   MAKE_SYMMETRICAL_TEST(LadderDescentCarriesHeadHat) {
@@ -633,6 +658,57 @@ TEST_CLASS(OneOffTests) {
     level.AssertBodyAt(3, 3, 1, Down);
     level.AssertSausage({3, 3, 3, 4, 2, Sausage::None});
     level.AssertForkAt(3, 3, 2, Right);      // still in the pivot cell, spun the same 90 degrees (North -> East)
+  }
+
+  // The same, but with the fork lodged in the hat's FAR end. That end sweeps round to a new cell, so the fork has to
+  // travel with it as well as spin -- it must not be left hanging where the hat used to be, to drop to the floor.
+  // Expected state taken from the reference, run on this exact arena.
+  MAKE_SYMMETRICAL_TEST(ForkLodgedInFarEndSwingsWithItsHostHat) {
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________",
+      Stephen{3, 3, 0, Right}, {},
+      { Sausage{3, 3, 4, 3, 1},              // the head hat: near end on his head, far end cantilevered east
+        Sausage{6, 6, 7, 6, 0}, Sausage{6, 7, 7, 7, 0} })); // parked fillers
+    level.SetDetachedFork(4, 3, 1, Up);      // lodged in the hat's far end
+    level.AssertBodyAt(3, 3, 0, Right);
+    level.AssertMoveSucceeds(Down);          // turn east->south; the far end swings from (4,3) round to (3,4)
+    level.AssertBodyAt(3, 3, 0, Down);
+    level.AssertSausage({3, 3, 3, 4, 1, Sausage::None});
+    level.AssertForkAt(3, 4, 1, Right);      // still lodged in the far end, spun the same 90 degrees (North -> East)
+  }
+
+  // A lodged fork only turns if its host does. Here the head hat is anchored by a wall under its far end, so as Stephen
+  // turns, the hat, the fork lodged in it, and the rider lying along the top of it must all stay put. The fork sits right
+  // above his head, but it is not loose, so it must not spin on its own -- nor pass the turn up the stack to the rider.
+  // Expected state taken from the reference, run on this exact arena.
+  MAKE_SYMMETRICAL_TEST(LodgedForkStaysWhenItsHostHatIsAnchored) {
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
+      "________"
+      "________"
+      "________"
+      "____1___"                             // the wall under the hat's far end
+      "________"
+      "________"
+      "________"
+      "________",
+      Stephen{3, 3, 0, Right}, {},
+      { Sausage{3, 3, 4, 3, 1},              // the hat: near end on his head, far end anchored on the wall
+        Sausage{3, 3, 4, 3, 2},              // rider lying along the hat
+        Sausage{6, 7, 7, 7, 0} }));          // parked filler
+    level.SetDetachedFork(3, 3, 1, Up);      // lodged in the hat, directly above his head
+    level.AssertBodyAt(3, 3, 0, Right);
+    level.AssertMoveSucceeds(Down);          // turn east->south; only Stephen turns
+    level.AssertBodyAt(3, 3, 0, Down);
+    level.AssertSausage({3, 3, 4, 3, 1, Sausage::None});
+    level.AssertSausage({3, 3, 4, 3, 2, Sausage::None});
+    level.AssertForkAt(3, 3, 1, Up);
   }
 
   // A FORKLESS Stephen stands on a vertical log at a ladder cell and presses toward the ladder (along his own facing).
@@ -1221,6 +1297,27 @@ TEST_CLASS(OneOffTests) {
     level.AssertSausage({4, 3, 4, 4, 2, Sausage::Rolled});
   }
 
+  // Pushing a parallel stack across its short axis rolls the rider as well as the base. The other stacked-roll tests use
+  // raw sausages, where a roll changes nothing visible; here the A faces start cooked, so a rider which is carried
+  // without rolling is caught. Expected state taken from the reference, run on this exact arena.
+  MAKE_SYMMETRICAL_TEST(StackedParallelRollFlipsRider) {
+    TestSymmetryHelper level(symmetry, Level3(8, 6, "arena",
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________",
+      Stephen{3, 4, 0, Up}, {},
+      { Sausage{3, 2, 4, 2, 0, Sausage::Flags(Sausage::Cook1A | Sausage::Cook2A)}, // base, pushed by the fork
+        Sausage{3, 2, 4, 2, 1, Sausage::Flags(Sausage::Cook1A | Sausage::Cook2A)}, // parallel rider on top
+        Sausage{6, 5, 7, 5, 0} }));                                               // parked filler
+    level.AssertMoveSucceeds(Up);
+    level.AssertPosition(3, 3, 0, Up);
+    level.AssertSausage({3, 1, 4, 1, 0, Sausage::Cook1A | Sausage::Cook2A | Sausage::Rolled});
+    level.AssertSausage({3, 1, 4, 1, 1, Sausage::Cook1A | Sausage::Cook2A | Sausage::Rolled});
+  }
+
   // Perpendicular stack whose vertical top would double-move north by two, but the second cell of that slide is a Wall2.
   // The double-move is capped to a single cell rather than refused: the top slides north just one cell.
   MAKE_SYMMETRICAL_TEST(StackedDoubleMoveBlockedByWall) {
@@ -1479,6 +1576,180 @@ TEST_CLASS(OneOffTests) {
     level.AssertSausage({3, 3, 4, 3, 0, Sausage::None}); // base slid one cell
     level.AssertSausage({3, 3, 4, 3, 1, Sausage::None}); // rider blocked by the wall: stays, now squarely on the base
     level.AssertForkAt(2, 3, 1, Right);                  // blocked behind the rider; left on Stephen's head
+  }
+
+  // A sausage rests on two things which both move: a pushed base, and the loose fork that the base shoves along. Neither
+  // is holding it in place, so it is carried with them.
+  // Expected state taken from the reference, run on this exact arena.
+  MAKE_SYMMETRICAL_TEST(SausageSharedByBaseAndShovedForkIsCarried) {
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________",
+      Stephen{2, 3, 0, Right}, {},
+      { Sausage{3, 3, 4, 3, 0},              // base, shoved along its axis into the fork
+        Sausage{4, 3, 5, 3, 1},              // west end on the base, east end on the fork
+        Sausage{0, 0, 1, 0, 0} }));          // parked filler
+    level.SetDetachedFork(5, 3, 0, Right);
+    level.AssertMoveSucceeds(Right);
+    level.AssertBodyAt(3, 3, 0, Right);
+    level.AssertForkAt(6, 3, 0, Right);                  // shoved ahead of the base
+    level.AssertSausage({4, 3, 5, 3, 0, Sausage::None}); // base slid one cell
+    level.AssertSausage({5, 3, 6, 3, 1, Sausage::None}); // carried with them, NOT left behind
+  }
+
+  // The same, but the base is a log that Stephen is rolling. The fork only slides, so the shared sausage is carried a
+  // single cell rather than being thrown by the log.
+  // Expected state taken from the reference, run on this exact arena.
+  MAKE_SYMMETRICAL_TEST(SausageSharedByLogAndShovedForkIsCarried) {
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________",
+      Stephen{4, 3, 1, Left}, {},
+      { Sausage{4, 3, 4, 4, 0},              // the log, Stephen on its north end
+        Sausage{4, 4, 5, 4, 1},              // west end on the log's south end, east end on the fork
+        Sausage{0, 0, 1, 0, 0} }));          // parked filler
+    level.SetDetachedFork(5, 4, 0, Right);
+    level.AssertMoveSucceeds(Left);                        // press across the log: it rolls east
+    level.AssertBodyAt(5, 3, 1, Left);
+    level.AssertForkAt(6, 4, 0, Right);                    // shoved ahead of the log
+    level.AssertSausage({5, 3, 5, 4, 0, Sausage::Rolled});
+    level.AssertSausage({5, 4, 6, 4, 1, Sausage::None});   // carried with them, NOT left behind
+  }
+
+  // The counterpart to the above: here the fork is beside the base, so it is not shoved. It holds its end of the shared
+  // sausage in place, and the base slides out from underneath.
+  // Expected state taken from the reference, run on this exact arena.
+  MAKE_SYMMETRICAL_TEST(SausageSharedByBaseAndStillForkIsHeld) {
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________",
+      Stephen{2, 3, 0, Right}, {},
+      { Sausage{3, 3, 4, 3, 0},              // base, shoved along its axis
+        Sausage{4, 3, 4, 4, 1},              // north end on the base, south end on the fork
+        Sausage{0, 0, 1, 0, 0} }));          // parked filler
+    level.SetDetachedFork(4, 4, 0, Right);
+    level.AssertMoveSucceeds(Right);
+    level.AssertBodyAt(3, 3, 0, Right);
+    level.AssertForkAt(4, 4, 0, Right);
+    level.AssertSausage({4, 3, 5, 3, 0, Sausage::None}); // base slid one cell
+    level.AssertSausage({4, 3, 4, 4, 1, Sausage::None}); // held by the fork
+  }
+
+  // A loose fork is lodged in the end of a pushed base, directly beneath a second sausage. The fork travels with the
+  // base, so it must not be mistaken for something holding the sausage above in place.
+  // Expected state taken from the reference, run on this exact arena.
+  MAKE_SYMMETRICAL_TEST(SausageAboveForkLodgedInSliderIsCarried) {
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________",
+      Stephen{2, 3, 0, Right}, {},
+      { Sausage{3, 3, 4, 3, 0},              // base, shoved along its axis
+        Sausage{4, 3, 4, 4, 1},              // north end above the fork, south end over nothing
+        Sausage{0, 0, 1, 0, 0} }));          // parked filler
+    level.SetDetachedFork(4, 3, 0, Down);    // lodged in the base's east end
+    level.AssertMoveSucceeds(Right);
+    level.AssertBodyAt(3, 3, 0, Right);
+    level.AssertForkAt(5, 3, 0, Down);                   // still lodged
+    level.AssertSausage({4, 3, 5, 3, 0, Sausage::None}); // base slid one cell
+    level.AssertSausage({5, 3, 5, 4, 1, Sausage::None}); // carried along
+  }
+
+  // The same, but the base rolls. The fork doesn't turn like a sausage does, so a sausage resting on it is carried flat
+  // -- even though it is squarely on top of a rolling base. Cooked A faces make a roll visible.
+  // Expected state taken from the reference, run on this exact arena.
+  MAKE_SYMMETRICAL_TEST(SausageAboveForkLodgedInRollerIsCarriedFlat) {
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________",
+      Stephen{2, 3, 0, Right}, {},
+      { Sausage{3, 3, 3, 4, 0, Sausage::Flags(Sausage::Cook1A | Sausage::Cook2A)}, // base, shoved across its axis
+        Sausage{3, 3, 3, 4, 1, Sausage::Flags(Sausage::Cook1A | Sausage::Cook2A)}, // squarely on the base, south end above the fork
+        Sausage{0, 0, 1, 0, 0} }));                                               // parked filler
+    level.SetDetachedFork(3, 4, 0, Down);    // lodged in the base's south end
+    level.AssertMoveSucceeds(Right);
+    level.AssertBodyAt(3, 3, 0, Right);
+    level.AssertForkAt(4, 4, 0, Down);       // still lodged
+    level.AssertSausage({4, 3, 4, 4, 0, Sausage::Cook1A | Sausage::Cook2A | Sausage::Rolled});
+    level.AssertSausage({4, 3, 4, 4, 1, Sausage::Cook1A | Sausage::Cook2A}); // carried, NOT rolled
+  }
+
+  // ...but only if the sausage is actually resting on the fork. Here the fork is in the base's other end, so the sausage
+  // is only supported by a rolling base, and rolls with it.
+  // Expected state taken from the reference, run on this exact arena.
+  MAKE_SYMMETRICAL_TEST(ForkLodgedInOtherEndDoesNotStopRiderRolling) {
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________",
+      Stephen{2, 3, 0, Right}, {},
+      { Sausage{3, 3, 3, 4, 0, Sausage::Flags(Sausage::Cook1A | Sausage::Cook2A)}, // base, shoved across its axis
+        Sausage{3, 4, 3, 5, 1, Sausage::Flags(Sausage::Cook1A | Sausage::Cook2A)}, // north end on the base, south end over nothing
+        Sausage{0, 0, 1, 0, 0} }));                                               // parked filler
+    level.SetDetachedFork(3, 3, 0, Down);    // lodged in the base's north end
+    level.AssertMoveSucceeds(Right);
+    level.AssertBodyAt(3, 3, 0, Right);
+    level.AssertForkAt(4, 3, 0, Down);       // still lodged
+    level.AssertSausage({4, 3, 4, 4, 0, Sausage::Cook1A | Sausage::Cook2A | Sausage::Rolled});
+    level.AssertSausage({4, 4, 4, 5, 1, Sausage::Cook1A | Sausage::Cook2A | Sausage::Rolled});
+  }
+
+  // A sausage lying ALONG the motion can never roll, even when everything beneath it does. StackedDoubleMoveBlockedByWall
+  // has the same layout (the double-move is capped to one cell by a Wall2), but with raw sausages, where a roll changes
+  // nothing visible. Cooked A faces make it visible.
+  // Expected state taken from the reference, run on this exact arena.
+  MAKE_SYMMETRICAL_TEST(BlockedDoubleMoveDoesNotRollRider) {
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
+      "________"
+      "____2___"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________",
+      Stephen{3, 5, 0, Up}, {},
+      { Sausage{3, 3, 4, 3, 0, Sausage::Flags(Sausage::Cook1A | Sausage::Cook2A)}, // base, pushed by the fork: rolls north
+        Sausage{4, 3, 4, 4, 1, Sausage::Flags(Sausage::Cook1A | Sausage::Cook2A)}, // north end on the base, lying along the motion
+        Sausage{0, 0, 1, 0, 0} }));                                               // parked filler
+    level.AssertMoveSucceeds(Up);
+    level.AssertPosition(3, 4, 0, Up);
+    level.AssertSausage({3, 2, 4, 2, 0, Sausage::Cook1A | Sausage::Cook2A | Sausage::Rolled});
+    level.AssertSausage({4, 2, 4, 3, 1, Sausage::Cook1A | Sausage::Cook2A}); // slid one cell, NOT rolled
   }
 
   // A vertical top sausage spans two supports: one end on a horizontal base, the other on Stephen's head. When Stephen
@@ -3210,6 +3481,29 @@ TEST_CLASS(OneOffTests) {
                 Sausage{4, 3, 4, 4, 1, Sausage::Flags(Sausage::Cook1A | Sausage::Cook2A)},
                 Sausage{9, 1, 9, 2, 0} }));
     level.AssertMoveFails(Right);
+  }
+
+  // A sausage resting across the free end of a log rolls along with it when Stephen rolls the log, exactly as if the log
+  // had been pushed (StackedParallelRollFlipsRider). Cooked A faces make the roll visible.
+  // Expected state taken from the reference, run on this exact arena.
+  MAKE_SYMMETRICAL_TEST(LogRollRollsRiderOnFreeEnd) {
+    TestSymmetryHelper level(symmetry, Level3(8, 8, "arena",
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________"
+      "________",
+      Stephen{4, 3, 1, Left}, {},
+      { Sausage{4, 3, 4, 4, 0, Sausage::Flags(Sausage::Cook1A | Sausage::Cook2A)}, // the log, Stephen on its north end
+        Sausage{4, 4, 4, 5, 1, Sausage::Flags(Sausage::Cook1A | Sausage::Cook2A)}, // north end on the log, south end over nothing
+        Sausage{0, 0, 1, 0, 0} }));                                               // parked filler
+    level.AssertMoveSucceeds(Left); // press across the log: it rolls east
+    level.AssertPosition(5, 3, 1, Left);
+    level.AssertSausage({5, 3, 5, 4, 0, Sausage::Cook1A | Sausage::Cook2A | Sausage::Rolled});
+    level.AssertSausage({5, 4, 5, 5, 1, Sausage::Cook1A | Sausage::Cook2A | Sausage::Rolled});
   }
 
   // A log roll that carries the log out over the void drops it (and Stephen with it) off the map: a loss, so refused.
