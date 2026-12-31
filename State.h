@@ -2,7 +2,6 @@
 #include "LevelData.h"
 #include "WitnessRNG/StdLib.h"
 
-#include <cstring>
 #include <random>
 
 #include <absl/hash/hash.h>
@@ -23,10 +22,6 @@ struct State {
     SAUSAGES
 #undef o
     return true;
-  }
-
-  bool operator<(const State& other) const {
-    return std::memcmp(this, &other, sizeof(State)) < 0;
   }
 
   friend std::ostream& operator<<(std::ostream& o, const State& s) {

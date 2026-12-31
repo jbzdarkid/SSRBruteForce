@@ -57,7 +57,6 @@ public:
     }
 
     const T& operator*() const { return _readBuffer[_current]; }
-    const T* operator->() const { return &_readBuffer[_current]; }
 
     iterator& operator++() {
       if (++_current >= _readBuffer.size()) ReadFromDisk();

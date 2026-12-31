@@ -103,56 +103,26 @@ struct Sausage {
     Cook1B = 2, // If (x1, y1) is cooked when rolled over
     Cook2A = 4, // If (x2, y2) is cooked when not rolled over
     Cook2B = 8, // If (x2, y2) is cooked when rolled over
-
-    // TODO: Deprecate all of these.
-    Rolled = 16,
-    Cook1 = Cook1A | Cook1B, // If (x1, y1) is cooked on both sides
-    Cook2 = Cook2A | Cook2B, // If (x2, y2) is cooked on both sides
-    FullyCooked = Cook1A | Cook1B | Cook2A | Cook2B, // If all 4 sides are cooked
   };
 
   u8 flags = 0; // Typeless because otherwise we have to define |=, &=, etc.
-  u16 _ = 0; // Unused, padding
+  inline bool IsFullyCooked() const { return flags == (Cook1A | Cook1B | Cook2A | Cook2B); }
+  
+  u16 _ = 0; // Unused padding to make our struct exactly a u64 in size
 
-  inline bool IsVertical() const { return x1 == x2; }
-  inline bool IsHorizontal() const { return y1 == y2; }
   inline bool IsParallelTo(Direction dir) const {
     if (dir == Up || dir == Down) return x1 == x2;
     assert(dir == Left || dir == Right);
     return y1 == y2;
   }
 
-  inline bool IsRolled() const { return (flags & Rolled) != 0; }
   inline bool IsAt(s8 x_, s8 y_, s8 z_) const {
     if (z_ != z) return false;
     if (x_ == x1 && y_ == y1) return true;
     if (x_ == x2 && y_ == y2) return true;
     return false;
   }
-  // We require that sausages ends are always sorted. This can break during rotation.
-  inline void Normalize() {
-      if (x1 <= x2 && y1 <= y2) return;
-      std::swap(x1, x2);
-      std::swap(y1, y2);
 
-      u8 cook1 = flags & (Cook1A | Cook1B);
-      u8 cook2 = flags & (Cook2A | Cook2B);
-      flags = (cook1 << 2) | (cook2 >> 2);
-  }
-
-  inline u16 CookedFaces() const { return __popcnt16(flags & FullyCooked); }
-  inline bool IsFullyCooked() const { return (flags & FullyCooked) == FullyCooked; }
-  // The compiler optimizes the std::pair reasonably well here.
-  inline std::pair<s8, s8> OtherEnd(s8 x, s8 y) const {
-    if (x1 == x && y1 == y) return {x2, y2};
-    return {x1, y1};
-  }
-  // Used during a hat rotation along with swapping the ends.
-  inline void SwapCookBits() {
-      u8 cook1 = flags & Cook1;
-      u8 cook2 = flags & Cook2;
-      flags = (flags & ~(u8)FullyCooked) | (u8)(cook1 << 2) | (u8)(cook2 >> 2);
-  }
   bool operator==(const Sausage& other) const {
     static_assert(sizeof(Sausage) == 8);
     u64 a = *(u64*)this;
@@ -167,7 +137,6 @@ struct Sausage {
     if (s.flags & Sausage::Flags::Cook1B) o << " Cook1B";
     if (s.flags & Sausage::Flags::Cook2A) o << " Cook2A";
     if (s.flags & Sausage::Flags::Cook2B) o << " Cook2B";
-    if (s.flags & Sausage::Flags::Rolled) o << " Rolled";
     if (s.flags == 0) o << " NoFlags";
     return o;
   }
@@ -210,6 +179,7 @@ public:
 #endif
 
   // Used by Solver2 to compute traversal costs
+  // TODO: This should not be public; Level3 will (eventually) compute its own costs.
   bool IsGrill(s8 x, s8 y, s8 z) const;
 
   const char* name;

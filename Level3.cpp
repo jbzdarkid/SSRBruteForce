@@ -1,6 +1,6 @@
 #include "Level3.h"
 
-State Level3::GetState(bool sort) const {
+State Level::GetState(bool sort) const {
     State state{_stephen};
     assert(sizeof(state.sausages) / sizeof(Sausage) == _sausages.Size());
     if (sort) {
@@ -22,12 +22,12 @@ State Level3::GetState(bool sort) const {
     return state;
 }
 
-void Level3::SetState(const State& state) {
+void Level::SetState(const State& state) {
     _stephen = state.stephen;
     _sausages.CopyFromArray(state.sausages, sizeof(state.sausages));
 }
 
-bool Level3::Move(Direction dir) {
+bool Level::Move(Direction dir) {
     bool handled = false;
 
     if (!HandleLadderMotion(dir, handled)) return false;
@@ -44,7 +44,7 @@ bool Level3::Move(Direction dir) {
     return true;
 }
 
-bool Level3::HandleLadderMotion(Direction dir, bool& handled) {
+bool Level::HandleLadderMotion(Direction dir, bool& handled) {
     bool climb = false;
     if (IsLadder(_stephen.x, _stephen.y, _stephen.z, dir)) {
         // When forkless, stephen can only climb when he's facing the ladder.
@@ -134,7 +134,7 @@ bool Level3::HandleLadderMotion(Direction dir, bool& handled) {
     }
 }
 
-bool Level3::HandleRotation(Direction dir, bool& handled) {
+bool Level::HandleRotation(Direction dir, bool& handled) {
     // Pressing forward or backwards will move stephen through space, not rotate him.
     if (dir == _stephen.dir || dir == Inverse(_stephen.dir)) return true;
     // If we have speared a sausage, we can't rotate.
@@ -169,7 +169,7 @@ bool Level3::HandleRotation(Direction dir, bool& handled) {
     for (s8 z = _stephen.z + 1; z < 16; z++) {
         bool rotated = false; // Indicates if anything (sausage or fork) was rotated at this level.
 
-        if (!_stephen.HasFork() && GetSpearedSauasge() == -1 && _stephen.forkX == _stephen.x && _stephen.forkY == _stephen.y && _stephen.forkZ == z) {
+        if (!_stephen.HasFork() && GetSpearedSausage() == -1 && _stephen.forkX == _stephen.x && _stephen.forkY == _stephen.y && _stephen.forkZ == z) {
             // Dropped forks rotate with no requirements.
             if      (_stephen.forkDir == Up)    _stephen.forkDir = (clockwise ? Right : Left);
             else if (_stephen.forkDir == Right) _stephen.forkDir = (clockwise ? Down : Up);
@@ -190,7 +190,7 @@ bool Level3::HandleRotation(Direction dir, bool& handled) {
     return true;
 }
 
-bool Level3::HandleSausageRotation(s8 z, bool clockwise, bool& rotated) {
+bool Level::HandleSausageRotation(s8 z, bool clockwise, bool& rotated) {
     s8 sausageNo = GetSausage(_stephen.x, _stephen.y, z);
     if (sausageNo == -1) return true;
 
@@ -250,14 +250,22 @@ bool Level3::HandleSausageRotation(s8 z, bool clockwise, bool& rotated) {
     std::tie(dx, dy) = Delta(pushPlan.dir);
     *x += dx;
     *y += dy;
-    sausage.Normalize();
+    // Inlined from the old Normalize -- this can probably be simplified / folded up into the branches above.
+    if (sausage.x1 > sausage.x2 || sausage.y1 > sausage.y2) {
+        std::swap(sausage.x1, sausage.x2);
+        std::swap(sausage.y1, sausage.y2);
+
+        u8 cook1 = sausage.flags & (Sausage::Flags::Cook1A | Sausage::Flags::Cook1B);
+        u8 cook2 = sausage.flags & (Sausage::Flags::Cook2A | Sausage::Flags::Cook2B);
+        sausage.flags = (cook1 << 2) | (cook2 >> 2);
+    }
 
     if (!CookSausage(sausage)) return false;
     return true;
 }
 
 
-bool Level3::HandleLogRolling(Direction dir, bool& handled) {
+bool Level::HandleLogRolling(Direction dir, bool& handled) {
     // Stephen can only log roll when he is standing on a sausage.
     s8 sausageNo = GetSausage(_stephen.x, _stephen.y, _stephen.z - 1);
     if (sausageNo == -1) return true;
@@ -286,7 +294,7 @@ bool Level3::HandleLogRolling(Direction dir, bool& handled) {
     return true;
 }
 
-bool Level3::HandleStepMotion(Direction dir, bool& handled) {
+bool Level::HandleStepMotion(Direction dir, bool& handled) {
     handled = true;
 
     PlannedMove plan { dir };
@@ -298,7 +306,7 @@ bool Level3::HandleStepMotion(Direction dir, bool& handled) {
     return true;
 }
 
-bool Level3::Settle() {
+bool Level::Settle() {
     // Sadly there's not really another good way to deal with gravity other than checking everything.
     // There is some efficiency we could gain by (e.g.) marking a radius around where the move happened,
     // or keeping track of "nearby" objects that might be affected,
@@ -379,7 +387,7 @@ bool Level3::Settle() {
     return true;
 }
 
-bool Level3::PlanStepMotion(PlannedMove& plan) const {
+bool Level::PlanStepMotion(PlannedMove& plan) const {
     s8 spearedNo = GetSpearedSausage();
     if (_stephen.HasFork() && spearedNo != -1) {
         Sausage speared = _sausages[spearedNo];
@@ -425,7 +433,7 @@ bool Level3::PlanStepMotion(PlannedMove& plan) const {
     return true;
 }
 
-bool Level3::PlanMoveUpwards(s8 x, s8 y, s8 z, PlannedMove& plan) const {
+bool Level::PlanMoveUpwards(s8 x, s8 y, s8 z, PlannedMove& plan) const {
     z += 1; // We are always analyzing the cell above the requested one.
     if (IsWall(x, y, z)) return false;
 
@@ -454,7 +462,7 @@ bool Level3::PlanMoveUpwards(s8 x, s8 y, s8 z, PlannedMove& plan) const {
     return true; // Empty space
 }
 
-bool Level3::PlanMoveSideways(s8 x, s8 y, s8 z, PlannedMove& plan) const {
+bool Level::PlanMoveSideways(s8 x, s8 y, s8 z, PlannedMove& plan) const {
     // We are always analyzing the cell in front of the requested one.
     x += plan.dx;
     y += plan.dy;
@@ -502,7 +510,7 @@ bool Level3::PlanMoveSideways(s8 x, s8 y, s8 z, PlannedMove& plan) const {
     return true; // Empty space
 }
 
-void Level3::PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const {
+void Level::PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const {
     if (!plan.canCarry) return;
 
     // We are analyzing the cell above the requested one.
@@ -572,7 +580,7 @@ void Level3::PlanCarry(s8 x, s8 y, s8 z, PlannedMove& plan) const {
     }
 }
 
-bool Level3::EnactPlan(const PlannedMove& plan) {
+bool Level::EnactPlan(const PlannedMove& plan) {
     bool movedFork = false;
     for (u8 i = 0; i < NUM_SAUSAGES; i++) {
         if (plan.MoveSausage(i)) {
@@ -625,7 +633,7 @@ bool Level3::EnactPlan(const PlannedMove& plan) {
     return true;
 }
 
-bool Level3::CookSausage(Sausage& sausage) const {
+bool Level::CookSausage(Sausage& sausage) const {
     u8 toCook = 0;
     if (IsGrill(sausage.x1, sausage.y1, sausage.z)) toCook |= Sausage::Cook1A;
     if (IsGrill(sausage.x2, sausage.y2, sausage.z)) toCook |= Sausage::Cook2A;
@@ -636,7 +644,7 @@ bool Level3::CookSausage(Sausage& sausage) const {
     return true;
 }
 
-bool Level3::GrabFork() {
+bool Level::GrabFork() {
     if (_stephen.dir != _stephen.forkDir) return false; // Also implies forkDir != None
     if (_stephen.z != _stephen.forkZ) return false;
 

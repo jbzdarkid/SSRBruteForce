@@ -8,7 +8,6 @@
 #include <fstream>
 #include <iostream>
 #include <locale>
-#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -43,20 +42,6 @@ struct RRTNode {
   std::vector<Direction> segment; // moves from |parent|'s state to this state
   int depth;                       // total moves from the root
 };
-
-// Print an unimplemented-move gap once per kind, with the scenario it fired on: the level layout, the pre-move state
-// and the direction pressed -- everything needed to paste a MAKE_SYMMETRICAL_TEST straight out of the log. Leaves
-// |level| restored to |before| so the caller can carry on treating the move as refused.
-static void ReportGap(const UnimplementedMove& gap, Level* level, const State& before, Direction dir) {
-  static std::vector<const char*> seen;
-  for (const char* s : seen) if (strcmp(s, gap.what) == 0) return;
-  seen.push_back(gap.what);
-
-  level->SetState(before);
-  printf("\n*** UNIMPLEMENTED: %s\n*** pressing %s from:\n", gap.what, DIR_NAMES[dir]);
-  level->Print();
-  std::cout << before << std::endl;
-}
 
 static void RRTExplore(Level* level, int iterations, int rolloutLen, int bin, int frontierK, u32 seed, const std::string& outDir) {
   const int INF = 1 << 30;
@@ -98,11 +83,7 @@ static void RRTExplore(Level* level, int iterations, int rolloutLen, int bin, in
         // solution -- treat a no-op move as refused so no demo contains one.
         // A move that hits a gap in the engine is reported (once per kind) and then treated as refused, so one hunt
         // surfaces every distinct gap instead of dying on the first.
-        try {
-          if (level->Move(dirs[order[oi]]) && !(level->GetState() == before)) { segment.push_back(dirs[order[oi]]); moved = true; break; }
-        } catch (const UnimplementedMove& gap) {
-          ReportGap(gap, level, before, dirs[order[oi]]);
-        }
+        if (level->Move(dirs[order[oi]]) && !(level->GetState() == before)) { segment.push_back(dirs[order[oi]]); moved = true; break; }
       }
       if (!moved) { level->SetState(before); break; } // dead end -- every move refused or a no-op
 
@@ -188,13 +169,7 @@ bool TestLevel(Level* level, std::vector<Direction> moves) {
   u32 totalUnits = 0;
   for (int i = 0; i < (int)moves.size(); i++) {
     Direction dir = moves[i];
-    bool success;
-    try {
-      success = level->Move(dir);
-    } catch (const UnimplementedMove& gap) {
-      ReportGap(gap, level, previousState, dir);
-      return false; // the replay can't continue past a move we don't model
-    }
+    bool success = level->Move(dir);
 
     State state = level->GetState();
 #if OVERWORLD_HACK

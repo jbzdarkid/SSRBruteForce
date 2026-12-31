@@ -1,6 +1,6 @@
 #pragma once
 #include <absl/container/flat_hash_set.h>
-#include "Level2.h"
+#include "Level3.h"
 
 Level LachrymoseHead(5, 4, "Lachrymose Head",
   "_###_"
@@ -213,7 +213,7 @@ Level TheGreatTower = [] {
           && sausage.IsAt(stephen.forkX, stephen.forkY, stephen.forkZ + 1)) return false; // We cannot unseat an aligned head-hat in this level.
 
         if (sausage.z == 0) {
-          if (sausage.IsHorizontal()) { groundedHorizontal++; } else { groundedVertical++; }
+          if (sausage.IsParallelTo(Direction::Left)) { groundedHorizontal++; } else { groundedVertical++; }
           int distance = std::abs(sausage.x1 - stephen.x) + std::abs(sausage.y1 - stephen.y);
           if (distance < nearestUncookedSausage) nearestUncookedSausage = (u8)distance;
         }
@@ -221,7 +221,7 @@ Level TheGreatTower = [] {
       } else if (depth < SLOT_SAUSAGES) {
         if (sausage.z >= 2) return false; // We expect all towers to be fully unstacked by this point.
         if (sausage.z == 0) {
-          if (sausage.IsHorizontal()) { groundedHorizontal++; } else { groundedVertical++; }
+          if (sausage.IsParallelTo(Direction::Left)) { groundedHorizontal++; } else { groundedVertical++; }
 
           // Once the sausages are dropped, they must stay within the lanes of the grills. (disabled for now, I think grillDist covers this)
           if (sausage.x1 == sausage.x2) {
@@ -230,7 +230,7 @@ Level TheGreatTower = [] {
             if (sausage.y1 < 8 || sausage.y2 > 13) return false;
           }
 
-          if (sausage.IsHorizontal()) {
+          if (sausage.IsParallelTo(Direction::Left)) {
             grillDist += std::abs(sausage.x1 - 2); // travel to the west grills (x=2)
             if (firstHorizontalY == -1) {
               firstHorizontalY = sausage.y1; // defer the lane cost until we know whether a second sausage shares the lanes
@@ -249,7 +249,7 @@ Level TheGreatTower = [] {
             }
           }
 
-          if (sausage.CookedFaces() == 2) {
+          if (__popcnt(sausage.flags) == 2) {
             partiallyCooked++;
           } else {
             int distance = std::abs(sausage.x1 - stephen.x) + std::abs(sausage.y1 - stephen.y);
@@ -264,7 +264,7 @@ Level TheGreatTower = [] {
           for (const Sausage& otherSausage : level->GetSausages()) {
             if (otherSausage.z != 0) continue;
             if (otherSausage.IsAt(sausage.x1, sausage.y1, 0) || otherSausage.IsAt(sausage.x2, sausage.y2, 0)) {
-              bool parallel = sausage.IsHorizontal() == otherSausage.IsHorizontal();
+              bool parallel = sausage.IsParallelTo(Direction::Left) == otherSausage.IsParallelTo(Direction::Left);
               hasParallelSupport |= parallel;
               hasPerpendicularSupport |= !parallel;
             }
@@ -275,7 +275,7 @@ Level TheGreatTower = [] {
       } else if (depth < COOK_SAUSAGES) {
         if (sausage.z >= 2) return false; // We expect all towers to be fully unstacked by this point.
         if (sausage.z == 0) {
-          if (sausage.IsHorizontal()) groundedHorizontal++; else groundedVertical++;
+          if (sausage.IsParallelTo(Direction::Left)) groundedHorizontal++; else groundedVertical++;
 
           // Once the sausages are dropped, they must stay within the lanes of the grills.
           if (sausage.x1 == sausage.x2) {
@@ -284,7 +284,7 @@ Level TheGreatTower = [] {
             if (sausage.y1 < 8 || sausage.y2 > 13) return false;
           }
 
-          if (sausage.IsHorizontal()) {
+          if (sausage.IsParallelTo(Direction::Left)) {
             grillDist += std::abs(sausage.x1 - 2); // travel to the west grills (x=2)
             if (firstHorizontalY == -1) {
               firstHorizontalY = sausage.y1; // defer the lane cost until we know whether a second sausage shares the lanes
@@ -304,14 +304,14 @@ Level TheGreatTower = [] {
           }
         }
 
-        if (sausage.CookedFaces() == 2) partiallyCooked++;
-        else if (sausage.CookedFaces() == 4) fullyCooked++;
+        if (__popcnt(sausage.flags) == 2) partiallyCooked++;
+        else if (sausage.IsFullyCooked()) fullyCooked++;
         else {
           int distance = std::abs(sausage.x1 - stephen.x) + std::abs(sausage.y1 - stephen.y);
           if (distance < nearestUncookedSausage) nearestUncookedSausage = (u8)distance;
         }
       } else {
-        if (sausage.CookedFaces() == 4) fullyCooked++;
+        if (sausage.IsFullyCooked()) fullyCooked++;
       }
     }
 
@@ -447,7 +447,7 @@ Level ColdFinger = [] {
     for (const Sausage& sausage : level->GetSausages()) {
       // ColdFinger requires all sausages to be vertical to win, and we can't rotate sausages once they drop to the ground.
       // If any sausage reaches the ground and is facing horizontal, the level is lost.
-      if (sausage.z == 0 && sausage.IsHorizontal()) return false;
+      if (sausage.z == 0 && sausage.IsParallelTo(Direction::Left)) return false;
     }
     return true;
   };

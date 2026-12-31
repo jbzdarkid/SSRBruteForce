@@ -2,7 +2,7 @@
 #include "LevelData.h"
 #include "State.h"
 
-class Level3 : public LevelData {
+class Level : public LevelData {
 public:
     using LevelData::LevelData; // Inherit the constructor
 
@@ -10,7 +10,7 @@ public:
     void SetState(const State& state);
 
     bool Move(Direction dir);
-    bool (*heuristic)(const Level3*, u32 depth) = nullptr;
+    bool (*heuristic)(const Level*, u32 depth) = nullptr;
 
 private:
     struct PlannedMove {

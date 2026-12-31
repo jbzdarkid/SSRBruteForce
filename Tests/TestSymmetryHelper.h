@@ -1,11 +1,9 @@
 #pragma once
 
 #include "CppUnitTest.h"
-#include "Level2.h"
 #include "State.h"
 
 #include <cstdio>
-#include <cstdlib>
 #include <fstream>
 #include <functional>
 #include <sstream>
@@ -25,7 +23,7 @@ extern "C" __declspec(dllimport) int   __stdcall SetForegroundWindow(void* hWnd)
 
 class TestSymmetryHelper {
   std::function<Direction(Direction)> _sym;
-  Level3 _level;
+  Level _level;
   int _width;  // logical (pre-transform) dims -- Transform always maps in this frame
   int _height;
   Sausage _expected{}; // the test's tracked sausage, in the logical frame (set by AssertSausage)
@@ -49,7 +47,7 @@ class TestSymmetryHelper {
     y = newY;
   };
 
-  // Render a sausage's flag bits as a C++ expression (e.g. "Sausage::Cook1A | Sausage::Rolled") so the recorder
+  // Render a sausage's flag bits as a C++ expression (e.g. "Sausage::Cook1A | Sausage::Cook2A") so the recorder
   // emits readable named flags instead of a raw int.
   static std::string FlagsToString(u8 flags) {
     if (flags == 0) return "Sausage::None";
@@ -61,20 +59,23 @@ class TestSymmetryHelper {
     add(Sausage::Cook1B, "Sausage::Cook1B");
     add(Sausage::Cook2A, "Sausage::Cook2A");
     add(Sausage::Cook2B, "Sausage::Cook2B");
-    add(Sausage::Rolled, "Sausage::Rolled");
     return out;
   }
 
-  // Level3 has no Rolled flag: a roll swaps each end's A/B cook faces instead.
-  static void FoldRolled(Sausage& s) {
-    if (!(s.flags & Sausage::Rolled)) return;
-    u8 cookA = s.flags & (Sausage::Cook1A | Sausage::Cook2A);
-    u8 cookB = s.flags & (Sausage::Cook1B | Sausage::Cook2B);
-    s.flags = (u8)((cookA << 1) | (cookB >> 1));
+  // Restore the 'first point is upper-left' invariant after a transform. The cook bits belong to the ends, so they swap
+  // with them (Cook1*<->Cook2*) -- otherwise a sausage with only one end cooked comes out wrong. Planar D4 never flips
+  // the A/B faces.
+  static void SortEnds(Sausage& s) {
+    if (s.x1 < s.x2 || (s.x1 == s.x2 && s.y1 <= s.y2)) return;
+    std::swap(s.x1, s.x2);
+    std::swap(s.y1, s.y2);
+    u8 cook1 = s.flags & (Sausage::Cook1A | Sausage::Cook1B);
+    u8 cook2 = s.flags & (Sausage::Cook2A | Sausage::Cook2B);
+    s.flags = (u8)((cook1 << 2) | (cook2 >> 2));
   }
 
 public:
-  TestSymmetryHelper(const std::function<Direction(Direction)>& sym, Level3&& level) : _sym(sym), _level(std::move(level)) {
+  TestSymmetryHelper(const std::function<Direction(Direction)>& sym, Level&& level) : _sym(sym), _level(std::move(level)) {
     _width = _level._width;
     _height = _level._height;
 
@@ -119,16 +120,9 @@ public:
 
     // Transform all the sausages
     for (Sausage& sausage : _level._sausages) {
-      FoldRolled(sausage);
       InlineTransform(sausage.x1, sausage.y1);
       InlineTransform(sausage.x2, sausage.y2);
-      // Restore the 'first point is upper-left' invariant. The cook bits belong to the ends, so they swap with them
-      // (exactly as AssertSausage does) -- otherwise a level authored with only one end cooked starts wrong.
-      if (sausage.x1 > sausage.x2 || (sausage.x1 == sausage.x2 && sausage.y1 > sausage.y2)) {
-        std::swap(sausage.x1, sausage.x2);
-        std::swap(sausage.y1, sausage.y2);
-        sausage.SwapCookBits();
-      }
+      SortEnds(sausage);
     }
 
     // Ladders were rotated above as part of _ladderMask (position via the remap, facing via sym), so there is no
@@ -252,17 +246,9 @@ public:
 
   void AssertSausage(Sausage expected) {
     _expected = expected; // remember the logical baseline so AssertSausageMoved can step from it
-    FoldRolled(expected);
     InlineTransform(expected.x1, expected.y1);
     InlineTransform(expected.x2, expected.y2);
-
-    // Restore the upper-left invariant the sim keeps. If the transform reversed the two halves, the
-    // cook bits move with them (Cook1*<->Cook2*); planar D4 never flips the A/B faces or Rolled.
-    if (expected.x1 > expected.x2 || (expected.x1 == expected.x2 && expected.y1 > expected.y2)) {
-      std::swap(expected.x1, expected.x2);
-      std::swap(expected.y1, expected.y2);
-      expected.SwapCookBits();
-    }
+    SortEnds(expected);
 
     for (const Sausage& s : _level._sausages) {
       if (s == expected) return;
@@ -280,9 +266,9 @@ public:
     Assert::Fail(detail.c_str());
   }
 
-  // Steps the tracked sausage (last passed to AssertSausage) one cell in the logical |dir| and
-  // toggles |flags| (e.g. Sausage::Rolled for a roll), then asserts the real sausage matches.
-  void AssertSausageMoved(Direction dir, u8 flags = 0) {
+  // Steps the tracked sausage (last passed to AssertSausage) one cell in the logical |dir| without
+  // rolling it, then asserts the real sausage matches.
+  void AssertSausageMoved(Direction dir) {
     switch (dir) {
       case Up:    _expected.y1--; _expected.y2--; break;
       case Down:  _expected.y1++; _expected.y2++; break;
@@ -290,8 +276,15 @@ public:
       case Right: _expected.x1++; _expected.x2++; break;
       default: break;
     }
-    _expected.flags ^= flags;
     AssertSausage(_expected);
+  }
+
+  // As AssertSausageMoved, but the sausage also rolls: each end's A and B faces trade places.
+  void AssertSausageRolled(Direction dir) {
+    u8 cookA = _expected.flags & (Sausage::Cook1A | Sausage::Cook2A);
+    u8 cookB = _expected.flags & (Sausage::Cook1B | Sausage::Cook2B);
+    _expected.flags = (u8)((cookA << 1) | (cookB >> 1));
+    AssertSausageMoved(dir);
   }
 
   // Interactive recorder: drive the wrapped level from stdin (u/d/l/r move, z undo, q finish), build
@@ -390,7 +383,7 @@ public:
           u8 flagDelta = cur.flags ^ prev.flags;
           bool cleanTranslation = dx == cur.x2 - prev.x2 && dy == cur.y2 - prev.y2 &&
                                   cur.z == prev.z && adx + ady == 1 &&
-                                  (flagDelta == 0 || flagDelta == Sausage::Rolled);
+                                  (flagDelta == 0);
           if (cleanTranslation && moved.size() == 1) {
             // Lone clean step: if the tracker is on another sausage, re-anchor by prepending this one's pre-move
             // baseline (it must run before the move), then emit the compact relative form.
@@ -398,10 +391,7 @@ public:
               chunk.insert(0, emit("    level.AssertSausage({", (int)prev.x1, ", ", (int)prev.y1, ", ",
                                    (int)prev.x2, ", ", (int)prev.y2, ", ", (int)prev.z, ", ", FlagsToString(prev.flags), "});\n"));
             Direction moveDir = dx > 0 ? Right : dx < 0 ? Left : dy > 0 ? Down : Up;
-            if (flagDelta & Sausage::Rolled)
-              chunk += emit("    level.AssertSausageMoved(", DIRS[moveDir], ", Sausage::Rolled);\n");
-            else
-              chunk += emit("    level.AssertSausageMoved(", DIRS[moveDir], ");\n");
+            chunk += emit("    level.AssertSausageMoved(", DIRS[moveDir], ");\n");
           } else {
             // A chain (or a non-unit jump): assert the absolute pose -- self-contained, no compounding.
             chunk += emit("    level.AssertSausage({", (int)cur.x1, ", ", (int)cur.y1, ", ", (int)cur.x2,
